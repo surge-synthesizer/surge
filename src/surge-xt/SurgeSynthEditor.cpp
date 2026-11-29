@@ -528,7 +528,8 @@ bool SurgeSynthEditor::isWindowSizeImposedByWindowManager() const
 {
     auto *parent = getParentComponent();
 
-    if (!Surge::GUI::getIsStandalone() || !parent || !getPeer())
+    // a resize Surge asks for itself can't have been imposed by the window manager
+    if (!Surge::GUI::getIsStandalone() || !parent || !getPeer() || ownResizeGuard > 0)
         return false;
 
     // the area the standalone window gives us (below the notification area, if shown)

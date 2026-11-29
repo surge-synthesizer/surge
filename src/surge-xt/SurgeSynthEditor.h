@@ -61,6 +61,18 @@ class SurgeSynthEditor : public juce::AudioProcessorEditor,
      * fit the window instead, like we do in fullscreen mode.
      */
     bool isWindowSizeImposedByWindowManager() const;
+    /**
+     * Set while Surge resizes the editor itself (zoom change, virtual keyboard toggle...).
+     * The standalone window only catches up after resized() has run, so its area doesn't
+     * match the new aspect ratio yet, which must not be mistaken for a size imposed by the WM.
+     */
+    int ownResizeGuard{0};
+    struct OwnResize
+    {
+        OwnResize(SurgeSynthEditor *ed) : editor(ed) { editor->ownResizeGuard++; }
+        ~OwnResize() { editor->ownResizeGuard--; }
+        SurgeSynthEditor *editor{nullptr};
+    };
     int rezoomGuard{0};
     struct BlockRezoom
     {

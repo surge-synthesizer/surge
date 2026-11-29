@@ -3654,6 +3654,7 @@ void SurgeGUIEditor::setZoomFactor(float zf, bool resizeWindow)
             yExtra = SurgeSynthEditor::extraYSpaceForVirtualKeyboard;
         }
 
+        auto ownResize = SurgeSynthEditor::OwnResize(juceEditor);
         juceEditor->setSize(zff * currentSkin->getWindowSizeX(),
                             zff * (currentSkin->getWindowSizeY() + yExtra));
     }
