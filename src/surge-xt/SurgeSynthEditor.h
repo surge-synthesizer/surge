@@ -51,6 +51,16 @@ class SurgeSynthEditor : public juce::AudioProcessorEditor,
     //==============================================================================
     void paint(juce::Graphics &) override;
     void resized() override;
+    /**
+     * Whether the window manager has imposed a standalone window size which doesn't match
+     * our fixed aspect ratio
+     * @return true if the size was not decided by our constrainer
+     *
+     * Tiling window managers (Hyprland, sway, i3...) or maximize/snap actions can do this.
+     * Fighting them causes a resize/rezoom ping-pong, so in that case we scale the UI to
+     * fit the window instead, like we do in fullscreen mode.
+     */
+    bool isWindowSizeImposedByWindowManager() const;
     int rezoomGuard{0};
     struct BlockRezoom
     {
