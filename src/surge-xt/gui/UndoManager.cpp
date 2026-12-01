@@ -1362,8 +1362,18 @@ struct UndoManagerImpl
         return false;
     }
 
-    bool undo() { return undoRedoImpl(UndoManager::UNDO); }
-    bool redo() { return undoRedoImpl(UndoManager::REDO); }
+    bool undo() { return undoRedoAndNotifyHost(UndoManager::UNDO); }
+    bool redo() { return undoRedoAndNotifyHost(UndoManager::REDO); }
+
+    bool undoRedoAndNotifyHost(UndoManager::Target which)
+    {
+        auto applied = undoRedoImpl(which);
+
+        if (applied)
+            synth->storage.markHostStateChanged();
+
+        return applied;
+    }
 
     void dumpStack()
     {

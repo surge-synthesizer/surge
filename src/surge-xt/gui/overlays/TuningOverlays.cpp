@@ -3962,6 +3962,7 @@ void TuningOverlay::onNewSCLKBM(const std::string &scl, const std::string &kbm)
         editor->undoManager()->pushTuning(storage->currentTuning);
 
         storage->retuneAndRemapToScaleAndMapping(s, k);
+        storage->markHostStateChanged();
         setTuning(storage->currentTuning);
     }
     catch (const Tunings::TuningError &e)
@@ -4003,6 +4004,7 @@ void TuningOverlay::recalculateScaleText()
     {
         auto str = oss.str();
         storage->retuneToScale(Tunings::parseSCLData(str));
+        storage->markHostStateChanged();
         setTuning(storage->currentTuning);
     }
     catch (const Tunings::TuningError &e)
