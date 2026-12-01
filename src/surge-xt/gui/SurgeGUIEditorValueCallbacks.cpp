@@ -1607,6 +1607,15 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                     auto tsMenuD = juce::PopupMenu();
                     auto tsMenuT = juce::PopupMenu();
 
+                    auto setTempoSyncValue = [p, this](float v) {
+                        undoManager()->pushParameterChange(p->id, p, p->val);
+                        p->val.f = v;
+                        p->bound_value();
+                        synth->storage.getPatch().isDirty = true;
+                        broadcastPluginAutomationChangeFor(p);
+                        synth->refresh_editor = true;
+                    };
+
                     // have 0 1 2 then 0 + log2 1.5 1 + log2 1.5 then 0 + log2 1.33 and so on
                     for (int i = p->val_min.f; i <= p->val_max.f; ++i)
                     {
@@ -1626,27 +1635,16 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         }
 
                         tsMenuR.addItem(p->tempoSyncNotationValue(mul * ((float)i)),
-                                        [p, i, this]() {
-                                            p->val.f = (float)i;
-                                            p->bound_value();
-                                            synth->storage.markPatchEdited();
-                                            synth->refresh_editor = true;
-                                        });
+                                        [setTempoSyncValue, i]() { setTempoSyncValue((float)i); });
 
                         tsMenuD.addItem(p->tempoSyncNotationValue(mul * ((float)i + dotlaboff)),
-                                        [p, i, dotoff, this]() {
-                                            p->val.f = (float)i + dotoff;
-                                            p->bound_value();
-                                            synth->storage.markPatchEdited();
-                                            synth->refresh_editor = true;
+                                        [setTempoSyncValue, i, dotoff]() {
+                                            setTempoSyncValue((float)i + dotoff);
                                         });
 
                         tsMenuT.addItem(p->tempoSyncNotationValue(mul * ((float)i + triplaboff)),
-                                        [p, i, tripoff, this]() {
-                                            p->val.f = (float)i + tripoff;
-                                            p->bound_value();
-                                            synth->storage.markPatchEdited();
-                                            synth->refresh_editor = true;
+                                        [setTempoSyncValue, i, tripoff]() {
+                                            setTempoSyncValue((float)i + tripoff);
                                         });
                     }
 
@@ -4697,7 +4695,20 @@ bool SurgeGUIEditor::setControlFromString(modsources ms, const std::string &s)
         cms->set_output(0, val);
         cms->target[0] = val;
         synth->refresh_editor = true;
-        synth->storage.markPatchEdited();
+
+        if (ms >= ms_ctrl1 && ms <= ms_ctrl8)
+        {
+            auto macroNum = ms - ms_ctrl1;
+            juceEditor->beginMacroEdit(macroNum);
+            synth->getParent()->surgeMacroUpdated(macroNum, cms->get_target01(0));
+            juceEditor->endMacroEdit(macroNum);
+            synth->storage.getPatch().isDirty = true;
+        }
+        else
+        {
+            synth->storage.markPatchEdited();
+        }
+
         return true;
     }
     return false;

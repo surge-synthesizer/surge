@@ -2912,7 +2912,9 @@ void SurgeGUIEditor::setMacroValueFromUndo(int ccid, float val)
          .scene[current_scene]
          .modsources[ccid + ms_ctrl1])
         ->set_target01(val, false);
+    juceEditor->beginMacroEdit(ccid);
     synth->getParent()->surgeMacroUpdated(ccid, val);
+    juceEditor->endMacroEdit(ccid);
     synth->refresh_editor = true;
 }
 
