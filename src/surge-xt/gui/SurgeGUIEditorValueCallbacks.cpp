@@ -98,7 +98,7 @@ void SurgeGUIEditor::addEnvTrigOptions(juce::PopupMenu &contextMenu, int current
 
                 if (!isChecked)
                 {
-                    synth->storage.getPatch().isDirty = true;
+                    synth->storage.markPatchEdited();
                 }
             });
     }
@@ -178,6 +178,7 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
                     currentSub.addItem(name, isEnabled, isChecked, [this, idx, mc, learnChan]() {
                         synth->storage.controllers[idx] = mc;
                         synth->storage.controllers_chan[idx] = learnChan;
+                        synth->storage.markHostStateChanged();
                     });
                     break;
                 }
@@ -203,6 +204,7 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
                                 synth->storage.getPatch().param_ptr[ptag]->midictrl = mc;
                                 synth->storage.getPatch().param_ptr[ptag]->midichan = learnChan;
                             }
+                            synth->storage.markHostStateChanged();
                         });
 
                     break;
@@ -230,6 +232,7 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
                 p->midichan = -1;
             else
                 this->synth->storage.getPatch().param_ptr[ptag]->midichan = -1;
+            this->synth->storage.markHostStateChanged();
         });
 
         for (int ch = 0; ch < 16; ch++)
@@ -242,6 +245,7 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
                                     p->midichan = ch;
                                 else
                                     this->synth->storage.getPatch().param_ptr[ptag]->midichan = ch;
+                                this->synth->storage.markHostStateChanged();
                             });
         }
 
@@ -347,6 +351,7 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
 
                 synth->storage.getPatch().dawExtraState.customcontrol_map[idx] = -1;
                 synth->storage.getPatch().dawExtraState.customcontrol_chan_map[idx] = -1;
+                synth->storage.markHostStateChanged();
             });
         }
 
@@ -378,6 +383,7 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
                     synth->storage.getPatch().dawExtraState.midictrl_map[ptag] = -1;
                     synth->storage.getPatch().dawExtraState.midichan_map[ptag] = -1;
                 }
+                synth->storage.markHostStateChanged();
             });
         }
 
@@ -841,7 +847,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                     }
                     synth->clear_osc_modulation(current_scene, a);
                     synth->storage.clipboard_paste(cp_osc, current_scene, a);
-                    synth->storage.getPatch().isDirty = true;
+                    synth->storage.markPatchEdited();
                     queue_refresh = true;
                 });
             }
@@ -892,7 +898,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         });
 
                     synth->load_fx_needed = true;
-                    synth->storage.getPatch().isDirty = true;
+                    synth->storage.markPatchEdited();
                     queue_refresh = true;
                 });
 
@@ -1162,6 +1168,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 pushModulationToUndoRedo(md, (modsources)thisms, use_scene, modidx,
                                                          Surge::GUI::UndoManager::UNDO);
                                 synth->clearModulation(md, thisms, use_scene, modidx, false);
+                                synth->storage.markHostStateChanged();
                                 refresh_mod();
 
                                 if (bvf)
@@ -1214,6 +1221,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
 
                                     synth->muteModulation(ptag, (modsources)thisms, use_scene,
                                                           modidx, !is);
+                                    synth->storage.markHostStateChanged();
                                     refresh_mod();
                                     synth->refresh_editor = true;
                                 }
@@ -1308,6 +1316,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         }
                         break;
                         }
+                        synth->storage.markHostStateChanged();
                         refresh_mod();
                         synth->refresh_editor = true;
                     };
@@ -1372,7 +1381,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                       ->get_output01(0);
                         control->setValue(f);
 
-                        synth->storage.getPatch().isDirty = true;
+                        synth->storage.markPatchEdited();
 
                         auto msb = dynamic_cast<Surge::Widgets::ModulationSourceButton *>(control);
 
@@ -1459,7 +1468,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             msegEditState[sc][lfo_id] = mostRecentCopiedMSEGState;
                         }
 
-                        synth->storage.getPatch().isDirty = true;
+                        synth->storage.markPatchEdited();
                         queue_refresh = true;
                     });
                 }
@@ -1479,7 +1488,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 auto res = synth->isValidModulation(p, m);
                                 return res;
                             });
-                        synth->storage.getPatch().isDirty = true;
+                        synth->storage.markPatchEdited();
                         queue_refresh = true;
                     });
                 }
@@ -1529,7 +1538,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
             {
                 undoManager()->pushParameterChange(p->id, p, p->val);
                 p->deactivated = !p->deactivated;
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
                 synth->refresh_editor = true;
                 return 0;
             }
@@ -1620,7 +1629,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         [p, i, this]() {
                                             p->val.f = (float)i;
                                             p->bound_value();
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                             synth->refresh_editor = true;
                                         });
 
@@ -1628,7 +1637,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         [p, i, dotoff, this]() {
                                             p->val.f = (float)i + dotoff;
                                             p->bound_value();
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                             synth->refresh_editor = true;
                                         });
 
@@ -1636,7 +1645,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         [p, i, tripoff, this]() {
                                             p->val.f = (float)i + tripoff;
                                             p->bound_value();
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                             synth->refresh_editor = true;
                                         });
                     }
@@ -1745,7 +1754,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                     juceEditor->processor.paramChangeToListeners(p);
                                 }
 
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 synth->refresh_editor = true;
 
                                 auto pid = synth->idForParameter(p);
@@ -1963,7 +1972,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 Surge::GUI::toOSCase("Precise Tuning"), true, isChecked, [this]() {
                                     synth->storage.getPatch().correctlyTuneCombFilter =
                                         !synth->storage.getPatch().correctlyTuneCombFilter;
-                                    synth->storage.getPatch().isDirty = true;
+                                    synth->storage.markPatchEdited();
                                 });
                         }
 
@@ -2021,7 +2030,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                     .scene[current_scene]
                                                     .monoVoicePriorityMode = vals[i];
                                                 if (!isChecked)
-                                                    synth->storage.getPatch().isDirty = true;
+                                                    synth->storage.markPatchEdited();
                                             });
                                     }
                                 }
@@ -2048,7 +2057,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
 
                         contextMenu.addItem("Enabled", true, !p->deactivated, [this, p]() {
                             p->deactivated = !p->deactivated;
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             synth->refresh_editor = true;
 
                             // output updated value to OSC
@@ -2077,7 +2086,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 update_deform_type(p, p->deform_type == lrm_every_new_note
                                                           ? lrm_first_note_only
                                                           : lrm_every_new_note);
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                             });
                     }
                 }
@@ -2101,7 +2110,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         [this, p, control]() {
                             undoManager()->pushParameterChange(p->id, p, p->val);
                             p->temposync = !p->temposync;
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             parameterInfoUpdated = true;
                             // output updated value to OSC
                             juceEditor->processor.paramChangeToListeners(
@@ -2207,7 +2216,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 }
                             }
 
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             parameterInfoUpdated = true;
                             synth->refresh_editor = true;
                         });
@@ -2232,7 +2241,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             if (mci)
                             {
                                 mci->setQuantitizedDisplayValue(p->get_value_f01());
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                             }
                             control->asJuceComponent()->repaint();
                         });
@@ -2338,7 +2347,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             Surge::GUI::toOSCase("Economy Mode"), true, isChecked, [p, this]() {
                                 undoManager()->pushParameterChange(p->id, p, p->val);
                                 update_deform_type(p, !p->deform_type);
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                             });
 
                         break;
@@ -2359,7 +2368,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             contextMenu.addItem(title, true, isChecked, [this, p, i]() {
                                 undoManager()->pushParameterChange(p->id, p, p->val);
                                 update_deform_type(p, i);
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                             });
                         }
 
@@ -2383,23 +2392,23 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 std::string title = fmt::format("Type {:d}", (i + 1));
                                 bool isChecked = p->deform_type == i;
 
-                                contextMenu.addItem(
-                                    Surge::GUI::toOSCase(title), true, isChecked,
-                                    [this, isChecked, p, i]() {
-                                        if (p->deform_type != i)
-                                            undoManager()->pushParameterChange(p->id, p, p->val);
-                                        update_deform_type(p, i);
+                                contextMenu.addItem(Surge::GUI::toOSCase(title), true, isChecked,
+                                                    [this, isChecked, p, i]() {
+                                                        if (p->deform_type != i)
+                                                            undoManager()->pushParameterChange(
+                                                                p->id, p, p->val);
+                                                        update_deform_type(p, i);
 
-                                        if (!isChecked)
-                                        {
-                                            synth->storage.getPatch().isDirty = true;
-                                        }
+                                                        if (!isChecked)
+                                                        {
+                                                            synth->storage.markPatchEdited();
+                                                        }
 
-                                        if (frame)
-                                        {
-                                            frame->repaint();
-                                        }
-                                    });
+                                                        if (frame)
+                                                        {
+                                                            frame->repaint();
+                                                        }
+                                                    });
                             }
                         }
 
@@ -2416,7 +2425,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                 undoManager()->pushParameterChange(p->id, p,
                                                                                    p->val);
                                                 update_deform_type(p, !p->deform_type);
-                                                synth->storage.getPatch().isDirty = true;
+                                                synth->storage.markPatchEdited();
                                                 synth->refresh_editor = true;
                                             });
 
@@ -2444,7 +2453,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                     update_deform_type(p, i);
                                                     if (!isChecked)
                                                     {
-                                                        synth->storage.getPatch().isDirty = true;
+                                                        synth->storage.markPatchEdited();
                                                     }
                                                 });
                         }
@@ -2518,7 +2527,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
 
                                                     if (!isChecked)
                                                     {
-                                                        synth->storage.getPatch().isDirty = true;
+                                                        synth->storage.markPatchEdited();
                                                     }
                                                 });
                         }
@@ -2548,7 +2557,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                     update_deform_type(p, i);
                                                     if (!isChecked)
                                                     {
-                                                        synth->storage.getPatch().isDirty = true;
+                                                        synth->storage.markPatchEdited();
                                                     }
                                                 });
                         }
@@ -2573,7 +2582,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                     {
                                         undoManager()->pushParameterChange(p->id, p, p->val);
                                         update_deform_type(p, (p->deform_type & ~allMode) | dm);
-                                        synth->storage.getPatch().isDirty = true;
+                                        synth->storage.markPatchEdited();
                                         frame->repaint();
                                     }
                                 });
@@ -2636,14 +2645,14 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 "Mono", true, dt == NoiseColorChannels::MONO, [this, p]() {
                                     undoManager()->pushParameterChange(p->id, p, p->val);
                                     update_deform_type_bit(p, NoiseColorChannels::MONO, 0);
-                                    synth->storage.getPatch().isDirty = true;
+                                    synth->storage.markPatchEdited();
                                     frame->repaint();
                                 });
                             contextMenu.addItem(
                                 "Stereo", true, dt == NoiseColorChannels::STEREO, [this, p]() {
                                     undoManager()->pushParameterChange(p->id, p, p->val);
                                     update_deform_type_bit(p, NoiseColorChannels::STEREO, 0);
-                                    synth->storage.getPatch().isDirty = true;
+                                    synth->storage.markPatchEdited();
                                     frame->repaint();
                                 });
                         }
@@ -2659,14 +2668,14 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 [this, p]() {
                                     undoManager()->pushParameterChange(p->id, p, p->val);
                                     update_deform_type_bit(p, NoiseColorValue::LEGACY, 1);
-                                    synth->storage.getPatch().isDirty = true;
+                                    synth->storage.markPatchEdited();
                                     frame->repaint();
                                 });
                             contextMenu.addItem(
                                 "Tilt Filter", true, dt == NoiseColorValue::TILT, [this, p]() {
                                     undoManager()->pushParameterChange(p->id, p, p->val);
                                     update_deform_type_bit(p, NoiseColorValue::TILT, 1);
-                                    synth->storage.getPatch().isDirty = true;
+                                    synth->storage.markPatchEdited();
                                     frame->repaint();
                                 });
                         }
@@ -2682,7 +2691,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                          dt == cxm, [this, p, cxm]() {
                                              undoManager()->pushParameterChange(p->id, p, p->val);
                                              update_deform_type(p, cxm);
-                                             synth->storage.getPatch().isDirty = true;
+                                             synth->storage.markPatchEdited();
                                              frame->repaint();
                                          });
                         };
@@ -2730,13 +2739,13 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         contextMenu.addItem("Mono", true, dt == 1, [this, p]() {
                             undoManager()->pushParameterChange(p->id, p, p->val);
                             update_deform_type(p, 1);
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             frame->repaint();
                         });
                         contextMenu.addItem("Stereo", true, dt == 0, [this, p]() {
                             undoManager()->pushParameterChange(p->id, p, p->val);
                             update_deform_type(p, 0);
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             frame->repaint();
                         });
                         contextMenu.addSeparator();
@@ -2763,7 +2772,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             dt == WavetableOscillator::UNISON_VOICES, [this, p]() {
                                 undoManager()->pushParameterChange(p->id, p, p->val);
                                 update_deform_type(p, WavetableOscillator::UNISON_VOICES);
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 synth->refresh_editor = true;
                             });
 
@@ -2772,7 +2781,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             dt == WavetableOscillator::SAMPLE_PLAY_COUNT, [this, p]() {
                                 undoManager()->pushParameterChange(p->id, p, p->val);
                                 update_deform_type(p, WavetableOscillator::SAMPLE_PLAY_COUNT);
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 synth->refresh_editor = true;
                             });
 
@@ -2791,13 +2800,13 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         contextMenu.addItem("Surge", true, dt == 0, [this, p]() {
                             undoManager()->pushParameterChange(p->id, p, p->val);
                             update_deform_type(p, 0);
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             frame->repaint();
                         });
                         contextMenu.addItem("Vintage FM", true, dt == 1, [this, p]() {
                             undoManager()->pushParameterChange(p->id, p, p->val);
                             update_deform_type(p, 1);
-                            synth->storage.getPatch().isDirty = true;
+                            synth->storage.markPatchEdited();
                             frame->repaint();
                         });
                         contextMenu.addSeparator();
@@ -2815,7 +2824,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                 undoManager()->pushParameterChange(p->id, p,
                                                                                    p->val);
                                                 update_deform_type(p, !p->deform_type);
-                                                synth->storage.getPatch().isDirty = true;
+                                                synth->storage.markPatchEdited();
                                                 frame->repaint();
                                             });
 
@@ -2838,7 +2847,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                          ? WavetableOscillator::FeatureDeform::XT_14
                                          : WavetableOscillator::FeatureDeform::XT_134_EARLIER);
                                 update_deform_type(p, (int)ov);
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 frame->repaint();
                             });
 
@@ -2914,7 +2923,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 Surge::GUI::toOSCase(txt), enable, isChecked, [this, p]() {
                                     undoManager()->pushParameterChange(p->id, p, p->val);
                                     p->set_extend_range(!p->extend_range);
-                                    synth->storage.getPatch().isDirty = true;
+                                    synth->storage.markPatchEdited();
                                     synth->refresh_editor = true;
 
                                     auto pid = synth->idForParameter(p);
@@ -2939,7 +2948,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         undoManager()->pushParameterChange(p->id, p, p->val);
 
                         p->absolute = !p->absolute;
-                        synth->storage.getPatch().isDirty = true;
+                        synth->storage.markPatchEdited();
                         parameterInfoUpdated = true;
 
                         // FIXME : What's a better aprpoach?
@@ -3014,7 +3023,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         undoManager()->pushParameterChange(q->id, q, q->val);
 
                         q->deactivated = !q->deactivated;
-                        synth->storage.getPatch().isDirty = true;
+                        synth->storage.markPatchEdited();
                         synth->refresh_editor = true;
 
                         // output updated value to OSC
@@ -3053,7 +3062,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                     update_deform_type(p, (p->deform_type & 0xFFF0) | m);
                                     if (!isChecked)
                                     {
-                                        synth->storage.getPatch().isDirty = true;
+                                        synth->storage.markPatchEdited();
                                     }
                                     synth->refresh_editor = true;
                                 });
@@ -3083,7 +3092,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 update_deform_type(p, (p->deform_type & 0xF) | usubosc |
                                                           usubdowntwo | usubskipsync);
 
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 synth->refresh_editor = true;
                             });
 
@@ -3109,7 +3118,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 update_deform_type(p, (p->deform_type & 0xF) | usubosc |
                                                           usubdowntwo | usubskipsync);
 
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 synth->refresh_editor = true;
                             });
 
@@ -3135,7 +3144,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                 update_deform_type(p, (p->deform_type & 0xF) | usubosc |
                                                           usubdowntwo | usubskipsync);
 
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                                 synth->refresh_editor = true;
                             });
 
@@ -3223,7 +3232,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                     synth->clearModulation(ptag, (modsources)ms, sc,
                                                                            modidx, false);
                                                     refresh_mod();
-                                                    synth->storage.getPatch().isDirty = true;
+                                                    synth->storage.markPatchEdited();
                                                     synth->refresh_editor = true;
                                                 }
                                                 break;
@@ -3238,7 +3247,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                                     synth->muteModulation(ptag, (modsources)ms, sc,
                                                                           modidx, !is);
                                                     refresh_mod();
-                                                    synth->storage.getPatch().isDirty = true;
+                                                    synth->storage.markPatchEdited();
                                                     synth->refresh_editor = true;
                                                 }
                                                 break;
@@ -3302,6 +3311,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                             }
                             break;
                             }
+                            synth->storage.markHostStateChanged();
                             refresh_mod();
                             synth->refresh_editor = true;
                         };
@@ -3459,7 +3469,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         synth->storage.sceneHardclipMode[current_scene] =
                                             SurgeStorage::BYPASS_HARDCLIP;
                                         if (!isChecked)
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                     });
 
                 isChecked = (synth->storage.sceneHardclipMode[current_scene] ==
@@ -3470,7 +3480,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         synth->storage.sceneHardclipMode[current_scene] =
                                             SurgeStorage::HARDCLIP_TO_0DBFS;
                                         if (!isChecked)
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                     });
 
                 isChecked = (synth->storage.sceneHardclipMode[current_scene] ==
@@ -3481,7 +3491,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         synth->storage.sceneHardclipMode[current_scene] =
                                             SurgeStorage::HARDCLIP_TO_18DBFS;
                                         if (!isChecked)
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                     });
             }
 
@@ -3496,7 +3506,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                     isChecked, [this, isChecked]() {
                                         synth->storage.hardclipMode = SurgeStorage::BYPASS_HARDCLIP;
                                         if (!isChecked)
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                     });
 
                 isChecked = (synth->storage.hardclipMode == SurgeStorage::HARDCLIP_TO_0DBFS);
@@ -3506,7 +3516,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         synth->storage.hardclipMode =
                                             SurgeStorage::HARDCLIP_TO_0DBFS;
                                         if (!isChecked)
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                     });
 
                 isChecked = (synth->storage.hardclipMode == SurgeStorage::HARDCLIP_TO_18DBFS);
@@ -3516,7 +3526,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                         synth->storage.hardclipMode =
                                             SurgeStorage::HARDCLIP_TO_18DBFS;
                                         if (!isChecked)
-                                            synth->storage.getPatch().isDirty = true;
+                                            synth->storage.markPatchEdited();
                                     });
             }
 
@@ -3572,6 +3582,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                                          Surge::GUI::UndoManager::UNDO);
 
                 synth->clearModulation(ptag, thisms, use_scene, modsource_index, false);
+                synth->storage.markHostStateChanged();
                 auto ctrms = dynamic_cast<Surge::Widgets::ModulatableControlInterface *>(control);
                 jassert(ctrms);
 
@@ -3585,7 +3596,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                     ctrms->setIsModulationBipolar(synth->isBipolarModulation(thisms));
                 }
 
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
 
                 oscWaveform->repaint();
 
@@ -3626,7 +3637,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         bvf->repaint();
                     }
 
-                    synth->storage.getPatch().isDirty = true;
+                    synth->storage.markPatchEdited();
 
                     return 0;
                 }
@@ -3650,7 +3661,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                         bvf->repaint();
                     }
 
-                    synth->storage.getPatch().isDirty = true;
+                    synth->storage.markPatchEdited();
 
                     return 0;
                 }
@@ -3677,7 +3688,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                     curr++;
                 }
 
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
                 synth->refresh_editor = true;
                 synth->switch_toggled_queued = true;
             }
@@ -3698,7 +3709,7 @@ int32_t SurgeGUIEditor::controlModifierClicked(Surge::GUI::IComponentTagValue *c
                     curr++;
                 }
 
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
                 synth->refresh_editor = true;
                 synth->switch_toggled_queued = true;
             }
@@ -4329,6 +4340,7 @@ void SurgeGUIEditor::valueChanged(Surge::GUI::IComponentTagValue *control)
                     use_scene = current_scene;
 
                 synth->setModDepth01(ptag, thisms, use_scene, modsource_index, mv);
+                synth->storage.markHostStateChanged();
 
                 mci->setModulationState(
                     synth->isModDestUsed(p->id),
@@ -4655,7 +4667,7 @@ bool SurgeGUIEditor::setParameterModulationFromString(Parameter *p, modsources m
             synth->isModulationMuted(p->id, ms, modsourceScene, modidx));
         synth->setModDepth01(p->id, ms, modsourceScene, modidx, mv);
         synth->refresh_editor = true;
-        synth->storage.getPatch().isDirty = true;
+        synth->storage.markPatchEdited();
     }
 
     if (ms >= ms_ctrl1 && ms <= ms_ctrl1 + n_customcontrollers)
@@ -4685,7 +4697,7 @@ bool SurgeGUIEditor::setControlFromString(modsources ms, const std::string &s)
         cms->set_output(0, val);
         cms->target[0] = val;
         synth->refresh_editor = true;
-        synth->storage.getPatch().isDirty = true;
+        synth->storage.markPatchEdited();
         return true;
     }
     return false;

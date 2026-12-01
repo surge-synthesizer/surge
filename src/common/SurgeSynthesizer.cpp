@@ -455,6 +455,7 @@ void SurgeSynthesizer::playNote(char channel, char key, char velocity, char detu
             refresh_editor = true;
         }
 
+        storage.markHostStateChanged();
         learn_param_from_note = -1;
 
         return;
@@ -2366,6 +2367,7 @@ void SurgeSynthesizer::channelController(char channel, int cc, int value)
             storage.getPatch().param_ptr[learn_param_from_cc]->midictrl = cc_encoded;
             storage.getPatch().param_ptr[learn_param_from_cc]->midichan = channel;
             storage.getPatch().param_ptr[learn_param_from_cc]->miditakeover_status = sts_locked;
+            storage.markHostStateChanged();
 
             learn_param_from_cc = -1;
         }
@@ -2377,6 +2379,7 @@ void SurgeSynthesizer::channelController(char channel, int cc, int value)
         {
             storage.controllers[learn_macro_from_cc] = cc_encoded;
             storage.controllers_chan[learn_macro_from_cc] = channel;
+            storage.markHostStateChanged();
 
             learn_macro_from_cc = -1;
         }

@@ -533,6 +533,8 @@ bool OpenSoundControlSettings::updateAll()
             storage->oscPortIn = newPort;
             storage->oscReceiving = false;
         }
+
+        storage->markHostStateChanged();
     }
 
     updateStatusLabel();
@@ -561,6 +563,8 @@ bool OpenSoundControlSettings::updateAll()
             storage->oscPortOut = newPort;
             storage->oscSending = false;
         }
+
+        storage->markHostStateChanged();
     }
 
     return allgood;

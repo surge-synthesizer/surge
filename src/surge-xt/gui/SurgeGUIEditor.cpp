@@ -2618,7 +2618,7 @@ void SurgeGUIEditor::effectSettingsBackgroundClick(int whichScene, Surge::Widget
                            synth->storage.sceneHardclipMode[whichScene] =
                                SurgeStorage::BYPASS_HARDCLIP;
                            if (!isChecked)
-                               synth->storage.getPatch().isDirty = true;
+                               synth->storage.markPatchEdited();
                        });
 
     isChecked = (synth->storage.sceneHardclipMode[whichScene] == SurgeStorage::HARDCLIP_TO_0DBFS);
@@ -2628,7 +2628,7 @@ void SurgeGUIEditor::effectSettingsBackgroundClick(int whichScene, Surge::Widget
                            synth->storage.sceneHardclipMode[whichScene] =
                                SurgeStorage::HARDCLIP_TO_0DBFS;
                            if (!isChecked)
-                               synth->storage.getPatch().isDirty = true;
+                               synth->storage.markPatchEdited();
                        });
 
     isChecked = (synth->storage.sceneHardclipMode[whichScene] == SurgeStorage::HARDCLIP_TO_18DBFS);
@@ -2638,7 +2638,7 @@ void SurgeGUIEditor::effectSettingsBackgroundClick(int whichScene, Surge::Widget
                            synth->storage.sceneHardclipMode[whichScene] =
                                SurgeStorage::HARDCLIP_TO_18DBFS;
                            if (!isChecked)
-                               synth->storage.getPatch().isDirty = true;
+                               synth->storage.markPatchEdited();
                        });
 
     fxGridMenu.showMenuAsync(popupMenuOptions(nullptr, false), Surge::GUI::makeEndHoverCallback(c));
@@ -2970,6 +2970,7 @@ void SurgeGUIEditor::toggleMPE()
         statusMPE->asJuceComponent()->repaint();
     }
 
+    synth->storage.markHostStateChanged();
     synth->refresh_editor = true;
 }
 
@@ -3437,6 +3438,7 @@ void SurgeGUIEditor::scaleFileDropped(const juce::String &fname)
     undoManager()->pushTuning(synth->storage.currentTuning);
     auto fullPath = juceStringToFSPath(fname);
     synth->storage.loadTuningFromSCL(fullPath);
+    synth->storage.markHostStateChanged();
     tuningChanged();
 }
 
@@ -3445,6 +3447,7 @@ void SurgeGUIEditor::mappingFileDropped(const juce::String &fname)
     undoManager()->pushTuning(synth->storage.currentTuning);
     auto fullPath = juceStringToFSPath(fname);
     synth->storage.loadMappingFromKBM(fullPath);
+    synth->storage.markHostStateChanged();
     tuningChanged();
 }
 
@@ -4624,7 +4627,7 @@ void SurgeGUIEditor::modSourceButtonDroppedAt(Surge::Widgets::ModulationSourceBu
 void SurgeGUIEditor::swapControllers(int t1, int t2)
 {
     undoManager()->pushPatch();
-    synth->storage.getPatch().isDirty = true;
+    synth->storage.markPatchEdited();
     synth->swapMetaControllers(t1 - tag_mod_source0 - ms_ctrl1, t2 - tag_mod_source0 - ms_ctrl1);
 }
 
@@ -4706,7 +4709,7 @@ void SurgeGUIEditor::openMacroRenameDialog(const int ccid, const juce::Point<int
                     msb->asJuceComponent()->repaint();
                 }
 
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
                 synth->refresh_editor = true;
             }
         },
@@ -4735,7 +4738,7 @@ void SurgeGUIEditor::openLFORenameDialog(const int lfo_id, const juce::Point<int
         auto cp = synth->storage.getPatch().LFOBankLabel[current_scene][lfo_id][msi];
         undoManager()->pushLFORename(current_scene, lfo_id, msi, cp);
         strxcpy(cp, useS.c_str(), CUSTOM_CONTROLLER_LABEL_SIZE);
-        synth->storage.getPatch().isDirty = true;
+        synth->storage.markPatchEdited();
         synth->refresh_editor = true;
     };
 
@@ -5643,6 +5646,7 @@ bool SurgeGUIEditor::onDrop(const juce::String &fname)
             .scene[current_scene]
             .osc[current_osc[current_scene]]
             .wt.queue_filename = fullPath.u8string();
+        synth->storage.markHostStateChanged();
     }
     else if (ext == ".wtscript")
     {
@@ -5841,6 +5845,7 @@ void SurgeGUIEditor::swapFX(int source, int target, SurgeSynthesizer::FXReorderM
     }
 
     synth->reorderFx(source, target, m);
+    synth->storage.markHostStateChanged();
 
     // effectChooser caches the bitmask, so reset it after a swap
     effectChooser->setDeactivatedBitmask(synth->storage.getPatch().fx_disable.val.i);
@@ -5901,7 +5906,7 @@ void SurgeGUIEditor::lfoShapeChanged(int prior, int curr)
             undoManager()->pushParameterChange(lfodata.shape.id, &(lfodata.shape), pd);
         }
 
-        synth->storage.getPatch().isDirty = true;
+        synth->storage.markPatchEdited();
 
         // Clear phase extend range when leaving step sequencer
         if (prior == lt_stepseq && curr != lt_stepseq)
@@ -7656,6 +7661,7 @@ void SurgeGUIEditor::loadWavetableScript(int id, const fs::path &location, Surge
 
     // The script identity just changed, so clear this osc's editor state.
     synth->storage.getPatch().dawExtraState.editor.clearWTSEStateInScene(scene, osc);
+    synth->storage.markHostStateChanged();
 
     // Defer generation to the worker; the poll tail sets current_id + refresh flags once the
     // generate lands.
