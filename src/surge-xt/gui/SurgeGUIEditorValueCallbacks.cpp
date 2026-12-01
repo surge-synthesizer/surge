@@ -4638,7 +4638,7 @@ bool SurgeGUIEditor::setParameterFromString(Parameter *p, const std::string &s, 
 
         if (v != p->get_value_f01())
             synth->storage.getPatch().isDirty = true;
-        repushAutomationFor(p);
+        broadcastPluginAutomationChangeFor(p);
         synth->refresh_editor = true;
         return true;
     }
