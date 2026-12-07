@@ -4020,6 +4020,7 @@ void WavetableScriptEditor::applyCodeToOsc()
     osc->wavetable_script = mainDocument->getAllContent().toStdString();
     osc->wavetable_script_res_base = controlArea->resolutionN->getIntValue();
     osc->wavetable_script_nframes = controlArea->framesN->getIntValue();
+    storage->markHostStateChanged();
 
     int currentFrame = rendererComponent->frameNumber;
     int maxFrames = controlArea->framesN->getIntValue();

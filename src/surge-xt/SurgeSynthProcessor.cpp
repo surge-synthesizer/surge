@@ -190,6 +190,18 @@ SurgeSynthProcessor::SurgeSynthProcessor()
 
     midiKeyboardState.addListener(this);
     oscHandler.initOSC(this, surge);
+
+    hostStateNotifier = std::make_unique<HostStateNotifier>(*this);
+    hostStateNotifier->startTimer(100);
+}
+
+void SurgeSynthProcessor::HostStateNotifier::timerCallback()
+{
+    if (std::atomic_exchange(&processor.surge->storage.hostStateChanged, false))
+    {
+        processor.updateHostDisplay(
+            juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+    }
 }
 
 SurgeSynthProcessor::~SurgeSynthProcessor()
@@ -1150,11 +1162,6 @@ void SurgeSynthProcessor::processBlockPostFunction(bool forceInfoCheck)
                                   .withParameterInfoChanged(true)
                                   .withProgramChanged(true)
                                   .withNonParameterStateChanged(true));
-        }
-        if (std::atomic_exchange(&surge->storage.hostStateChanged, false))
-        {
-            updateHostDisplay(
-                juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
         }
     }
 }

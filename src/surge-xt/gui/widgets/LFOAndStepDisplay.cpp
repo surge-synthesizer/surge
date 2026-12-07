@@ -2485,7 +2485,7 @@ void LFOAndStepDisplay::showLFODisplayPopupMenu(SurgeGUIEditor::OverlayTags tag)
 
         contextMenu.addItem(Surge::GUI::toOSCase("No Looping"), true, isChecked,
                             [this, isChecked, sge]() {
-                                if (isChecked)
+                                if (!isChecked)
                                 {
                                     storage->markPatchEdited();
                                 }
@@ -2505,7 +2505,7 @@ void LFOAndStepDisplay::showLFODisplayPopupMenu(SurgeGUIEditor::OverlayTags tag)
 
         contextMenu.addItem(Surge::GUI::toOSCase("Loop Always"), true, isChecked,
                             [this, isChecked, sge]() {
-                                if (isChecked)
+                                if (!isChecked)
                                 {
                                     storage->markPatchEdited();
                                 }
@@ -2525,7 +2525,7 @@ void LFOAndStepDisplay::showLFODisplayPopupMenu(SurgeGUIEditor::OverlayTags tag)
 
         contextMenu.addItem(Surge::GUI::toOSCase("Loop Until Release"), true, isChecked,
                             [this, isChecked, sge]() {
-                                if (isChecked)
+                                if (!isChecked)
                                 {
                                     storage->markPatchEdited();
                                 }

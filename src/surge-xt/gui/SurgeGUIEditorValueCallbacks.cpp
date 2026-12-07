@@ -4246,6 +4246,7 @@ void SurgeGUIEditor::valueChanged(Surge::GUI::IComponentTagValue *control)
         // queue_refresh = true;
         synth->fx_reload[limit_range(current_fx, 0, n_fx_slots - 1)] = true;
         synth->processAudioThreadOpsWhenAudioEngineUnavailable();
+        synth->storage.markPatchEdited();
 
         if (fxMenu)
         {
