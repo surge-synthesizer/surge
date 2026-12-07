@@ -394,7 +394,12 @@ TEST_CASE("SSE std::complex", "[dsp]")
 
         auto qtr = q * r;
         for (int i = 0; i < 4; ++i)
-            REQUIRE(qtr.atIndex(i) == q.atIndex(i) * r.atIndex(i));
+        {
+            // the compiler may fuse the scalar multiply-add, so the lanes can differ by an ulp
+            auto expected = q.atIndex(i) * r.atIndex(i);
+            REQUIRE(qtr.atIndex(i).real() == Approx(expected.real()).margin(1e-5));
+            REQUIRE(qtr.atIndex(i).imag() == Approx(expected.imag()).margin(1e-5));
+        }
 
         float sum = 0.f;
         for (int i = 0; i < 4; ++i)
