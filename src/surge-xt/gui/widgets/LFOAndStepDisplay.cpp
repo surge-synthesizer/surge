@@ -2485,9 +2485,9 @@ void LFOAndStepDisplay::showLFODisplayPopupMenu(SurgeGUIEditor::OverlayTags tag)
 
         contextMenu.addItem(Surge::GUI::toOSCase("No Looping"), true, isChecked,
                             [this, isChecked, sge]() {
-                                if (isChecked)
+                                if (!isChecked)
                                 {
-                                    storage->getPatch().isDirty = true;
+                                    storage->markPatchEdited();
                                 }
 
                                 ms->loopMode = MSEGStorage::LoopMode::ONESHOT;
@@ -2505,9 +2505,9 @@ void LFOAndStepDisplay::showLFODisplayPopupMenu(SurgeGUIEditor::OverlayTags tag)
 
         contextMenu.addItem(Surge::GUI::toOSCase("Loop Always"), true, isChecked,
                             [this, isChecked, sge]() {
-                                if (isChecked)
+                                if (!isChecked)
                                 {
-                                    storage->getPatch().isDirty = true;
+                                    storage->markPatchEdited();
                                 }
 
                                 ms->loopMode = MSEGStorage::LoopMode::LOOP;
@@ -2525,9 +2525,9 @@ void LFOAndStepDisplay::showLFODisplayPopupMenu(SurgeGUIEditor::OverlayTags tag)
 
         contextMenu.addItem(Surge::GUI::toOSCase("Loop Until Release"), true, isChecked,
                             [this, isChecked, sge]() {
-                                if (isChecked)
+                                if (!isChecked)
                                 {
-                                    storage->getPatch().isDirty = true;
+                                    storage->markPatchEdited();
                                 }
 
                                 ms->loopMode = MSEGStorage::LoopMode::GATED_LOOP;
@@ -2699,7 +2699,7 @@ void LFOAndStepDisplay::prepareForEdit()
 void LFOAndStepDisplay::stepSeqDirty()
 {
     jassert(stepDirtyCount == 1);
-    storage->getPatch().isDirty = true;
+    storage->markPatchEdited();
     guiEditor->undoManager()->pushStepSequencer(scene, lfoid, undoStorageCopy);
 }
 

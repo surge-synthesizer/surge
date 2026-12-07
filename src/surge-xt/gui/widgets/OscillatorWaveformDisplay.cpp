@@ -752,7 +752,7 @@ void OscillatorWaveformDisplay::createWTShapeMenu(juce::PopupMenu &contextMenu)
                                     this->sge->update_deform_type(
                                         p, isLoopCount ? WavetableOscillator::UNISON_VOICES
                                                        : WavetableOscillator::SAMPLE_PLAY_COUNT);
-                                    this->sge->synth->storage.getPatch().isDirty = true;
+                                    this->sge->synth->storage.markPatchEdited();
                                     this->sge->queue_refresh = true;
                                 });
         }
@@ -929,7 +929,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[qq] = (qq == 0) ? 1 : 0;
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -947,7 +947,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 }
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -960,7 +960,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[qq] = 1.f / (qq + 1);
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -973,7 +973,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[qq] = (qq % 2 == 0) * 1.f / (qq + 1);
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -986,7 +986,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[qq] = storage->rand_pm1();
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1001,7 +1001,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 std::swap(oscdata->extraConfig.data[qq + 1], oscdata->extraConfig.data[qq]);
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1015,7 +1015,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                           oscdata->extraConfig.data[num_partials - 1 - qq]);
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1033,7 +1033,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 }
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1049,7 +1049,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 }
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1065,7 +1065,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 }
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1081,7 +1081,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 }
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1099,7 +1099,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 }
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1112,7 +1112,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[qq] = -oscdata->extraConfig.data[qq];
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1127,7 +1127,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                                                     : oscdata->extraConfig.data[qq];
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1142,7 +1142,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                                                     : oscdata->extraConfig.data[qq];
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1162,7 +1162,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[15 - qq] = pdata[qq];
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1180,7 +1180,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                 oscdata->extraConfig.data[qq] = average;
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1194,7 +1194,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                     static_cast<float>(num_partials - qq) / static_cast<float>(num_partials);
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1208,7 +1208,7 @@ void OscillatorWaveformDisplay::createAliasOptionsMenu(const bool useComponentBo
                     std::cos(static_cast<float>(qq) / static_cast<float>(num_partials));
             }
 
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             repaint();
         });
@@ -1406,6 +1406,7 @@ void OscillatorWaveformDisplay::handleWavetableLoad(int id)
     else
     {
         oscdata->wt.queue_id = id;
+        storage->markHostStateChanged();
     }
 }
 
@@ -1494,6 +1495,7 @@ void OscillatorWaveformDisplay::loadWavetableFromFile()
             else
             {
                 this->oscdata->wt.queue_filename = rString;
+                storage->markHostStateChanged();
             }
 
             auto dir = string_to_path(res.getParentDirectory().getFullPathName().toStdString());
@@ -2036,7 +2038,7 @@ struct AliasAdditiveEditor : public juce::Component,
                 sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
 
                 oscdata->extraConfig.data[i] = limitpm1(f);
-                storage->getPatch().isDirty = true;
+                storage->markPatchEdited();
                 repaint();
             };
 
@@ -2051,7 +2053,7 @@ struct AliasAdditiveEditor : public juce::Component,
 
                 sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
                 oscdata->extraConfig.data[i] = limitpm1(v + fac * dir);
-                storage->getPatch().isDirty = true;
+                storage->markPatchEdited();
                 repaint();
             };
 
@@ -2070,7 +2072,7 @@ struct AliasAdditiveEditor : public juce::Component,
 
                 sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
                 oscdata->extraConfig.data[i] = limitpm1(val);
-                storage->getPatch().isDirty = true;
+                storage->markPatchEdited();
                 repaint();
             };
 
@@ -2171,7 +2173,7 @@ struct AliasAdditiveEditor : public juce::Component,
             if (clickedSlider >= 0)
             {
                 sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
-                storage->getPatch().isDirty = true;
+                storage->markPatchEdited();
 
                 auto pos = (event.position.y - topTrim) / sliders[clickedSlider].getHeight();
                 auto d = (-1.f * pos + 0.5) * 2 * (!event.mods.isCommandDown());
@@ -2222,7 +2224,7 @@ struct AliasAdditiveEditor : public juce::Component,
         if (clickedSlider >= 0)
         {
             sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             oscdata->extraConfig.data[clickedSlider] = 0.f;
 
@@ -2277,7 +2279,7 @@ struct AliasAdditiveEditor : public juce::Component,
         if (draggedSlider >= 0 || yPosActivity)
         {
             sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             auto pos = (event.position.y - topTrim) / sliders[draggedSlider].getHeight();
             auto d = (-1.f * pos + 0.5) * 2 * (!event.mods.isCommandDown());
@@ -2330,7 +2332,7 @@ struct AliasAdditiveEditor : public juce::Component,
         if (draggedSlider >= 0)
         {
             sge->undoManager()->pushOscillatorExtraConfig(scene, oscInScene);
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
 
             auto d = oscdata->extraConfig.data[draggedSlider] + delta;
 

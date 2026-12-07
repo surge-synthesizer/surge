@@ -548,6 +548,7 @@ struct ConvolutionButton : public juce::Component, public juce::SettableTooltipC
         }
         sge->synth->fx_reload[slot] = true;
         sge->synth->load_fx_needed = true;
+        storage->markHostStateChanged();
 
         if (cfxd)
             cfxd->had_focus = true;

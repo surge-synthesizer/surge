@@ -214,6 +214,7 @@ void SurgeGUIEditor::makeMpeTimbreMenu(juce::PopupMenu &menu, const bool asSubMe
 
     auto setter = [this, storage](bool value) {
         synth->mpeTimbreIsUnipolar = value;
+        storage->markHostStateChanged();
         updateUserDefaultValue(storage, MPETimbreIsUnipolar, value);
     };
 
@@ -261,6 +262,7 @@ juce::PopupMenu SurgeGUIEditor::makeMpeMenu(const juce::Point<int> &where, bool 
             [this](const std::string &c) {
                 int newVal = ::atoi(c.c_str());
                 this->synth->storage.mpePitchBendRange = newVal;
+                this->synth->storage.markHostStateChanged();
             },
             mpeStatus);
     });
@@ -278,6 +280,7 @@ juce::PopupMenu SurgeGUIEditor::makeMpeMenu(const juce::Point<int> &where, bool 
                 Surge::Storage::updateUserDefaultValue(&(this->synth->storage),
                                                        Surge::Storage::MPEPitchBendRange, newVal);
                 this->synth->storage.mpePitchBendRange = newVal;
+                this->synth->storage.markHostStateChanged();
             },
             mpeStatus);
     });
@@ -316,7 +319,7 @@ juce::PopupMenu SurgeGUIEditor::makeMonoModeOptionsMenu(const juce::Point<int> &
             this->synth->storage.monoPedalMode = HOLD_ALL_NOTES;
             if (!isChecked)
             {
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
             }
             if (updateDefaults)
             {
@@ -332,7 +335,7 @@ juce::PopupMenu SurgeGUIEditor::makeMonoModeOptionsMenu(const juce::Point<int> &
                             this->synth->storage.monoPedalMode = RELEASE_IF_OTHERS_HELD;
                             if (!isChecked)
                             {
-                                synth->storage.getPatch().isDirty = true;
+                                synth->storage.markPatchEdited();
                             }
                             if (updateDefaults)
                             {
@@ -430,6 +433,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
             false, [this]() {
                 this->synth->storage.retuneTo12TETScaleC261Mapping();
                 this->synth->storage.resetTuningToggle();
+                this->synth->storage.markHostStateChanged();
                 this->synth->refresh_editor = true;
                 tuningChanged();
                 juceEditor->processor.paramChangeToListeners(
@@ -441,6 +445,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
         tuningSubMenu.addItem(Surge::GUI::toOSCase("Set to Standard Mapping (Concert C)"),
                               (!this->synth->storage.isStandardMapping), false, [this]() {
                                   this->synth->storage.remapToConcertCKeyboard();
+                                  this->synth->storage.markHostStateChanged();
                                   this->synth->refresh_editor = true;
                                   tuningChanged();
                                   juceEditor->processor.paramChangeToListeners(
@@ -451,6 +456,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
         tuningSubMenu.addItem(Surge::GUI::toOSCase("Set to Standard Scale (12-TET)"),
                               (!this->synth->storage.isStandardScale), false, [this]() {
                                   this->synth->storage.retuneTo12TETScale();
+                                  this->synth->storage.markHostStateChanged();
                                   this->synth->refresh_editor = true;
                                   tuningChanged();
                                   juceEditor->processor.paramChangeToListeners(
@@ -488,6 +494,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                     synth->storage.retuneTo12TETScaleC261Mapping();
                     synth->storage.reportError(e.what(), "Load Error");
                 }
+                synth->storage.markHostStateChanged();
                 tuningChanged();
                 auto tuningLabel = path_to_string(fs::path(synth->storage.currentScale.name));
                 tuningLabel = tuningLabel.substr(0, tuningLabel.find_last_of("."));
@@ -552,6 +559,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                     synth->storage.remapToConcertCKeyboard();
                     synth->storage.reportError(e.what(), "Load Error");
                 }
+                synth->storage.markHostStateChanged();
                 tuningChanged();
                 auto mappingLabel = synth->storage.currentMapping.name;
                 mappingLabel = mappingLabel.substr(0, mappingLabel.find_last_of("."));
@@ -593,6 +601,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                 synth->storage.retuneAndRemapToScaleAndMapping(
                     synth->storage.patchStoredTuning.scale,
                     synth->storage.patchStoredTuning.keyboardMapping);
+                synth->storage.markHostStateChanged();
             });
         }
 
@@ -633,6 +642,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                                                        "File Format Error");
                             return;
                         }
+                        synth->storage.markHostStateChanged();
                         tuningChanged();
                     },
                     tuneStatus);
@@ -642,6 +652,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                               !synth->mpeEnabled, (synth->storage.mapChannelToOctave), [this]() {
                                   this->synth->storage.mapChannelToOctave =
                                       !(this->synth->storage.mapChannelToOctave);
+                                  this->synth->storage.markHostStateChanged();
                               });
 
         tuningSubMenu.addSeparator();
@@ -650,12 +661,15 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
             Surge::GUI::toOSCase("Apply Tuning at MIDI Input"), true,
             (synth->storage.tuningApplicationMode == SurgeStorage::RETUNE_MIDI_ONLY), [this]() {
                 this->synth->storage.setTuningApplicationMode(SurgeStorage::RETUNE_MIDI_ONLY);
+                this->synth->storage.markHostStateChanged();
             });
 
         tuningSubMenu.addItem(
             Surge::GUI::toOSCase("Apply Tuning After Modulation"), true,
-            (synth->storage.tuningApplicationMode == SurgeStorage::RETUNE_ALL),
-            [this]() { this->synth->storage.setTuningApplicationMode(SurgeStorage::RETUNE_ALL); });
+            (synth->storage.tuningApplicationMode == SurgeStorage::RETUNE_ALL), [this]() {
+                this->synth->storage.setTuningApplicationMode(SurgeStorage::RETUNE_ALL);
+                this->synth->storage.markHostStateChanged();
+            });
 
         tuningSubMenu.addSeparator();
     }
@@ -664,6 +678,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                           (bool)(synth->storage.transposeByTuningPeriod), [this]() {
                               this->synth->storage.transposeByTuningPeriod =
                                   !(this->synth->storage.transposeByTuningPeriod);
+                              this->synth->storage.markHostStateChanged();
                           });
 
     {
@@ -700,6 +715,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                 {
                     this->synth->storage.oddsoundRetuneMode = SurgeStorage::RETUNE_CONSTANT;
                 }
+                this->synth->storage.markHostStateChanged();
             });
 
         tuningSubMenu.addSeparator();
@@ -716,6 +732,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
                                   {
                                       this->synth->storage.connect_as_oddsound_main();
                                   }
+                                  this->synth->storage.markHostStateChanged();
                               });
     }
 
@@ -749,6 +766,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
             this->synth->storage.initialize_oddsound();
             this->synth->refresh_editor = true;
             this->synth->storage.getPatch().dawExtraState.disconnectFromOddSoundMTS = false;
+            this->synth->storage.markHostStateChanged();
         });
     }
 
@@ -760,6 +778,7 @@ juce::PopupMenu SurgeGUIEditor::makeTuningMenu(const juce::Point<int> &where, bo
             this->synth->storage.oddsound_mts_active_as_client = false;
             this->synth->storage.oddsound_mts_client = nullptr;
             this->synth->storage.getPatch().dawExtraState.disconnectFromOddSoundMTS = true;
+            this->synth->storage.markHostStateChanged();
             MTS_DeregisterClient(q);
         });
     }
@@ -1883,6 +1902,8 @@ juce::PopupMenu SurgeGUIEditor::makeMidiMenu(const juce::Point<int> &where)
             this->synth->storage.getPatch().dawExtraState.customcontrol_map[i] = -1;
             this->synth->storage.getPatch().dawExtraState.customcontrol_chan_map[i] = -1;
         }
+
+        this->synth->storage.markHostStateChanged();
     });
 
     midiSubMenu.addSeparator();
@@ -1908,8 +1929,10 @@ juce::PopupMenu SurgeGUIEditor::makeMidiMenu(const juce::Point<int> &where)
             midiSubMenu.addSectionHeader("USER MIDI MAPPINGS");
         }
 
-        midiSubMenu.addItem(p.first,
-                            [this, p] { this->synth->storage.loadMidiMappingByName(p.first); });
+        midiSubMenu.addItem(p.first, [this, p] {
+            this->synth->storage.loadMidiMappingByName(p.first);
+            this->synth->storage.markHostStateChanged();
+        });
     }
 
     return midiSubMenu;
@@ -2130,6 +2153,7 @@ void SurgeGUIEditor::loadModulatorPresetFrom(const fs::path &path, int scene, in
 
     undoManager()->pushFullLFO(scene, lfoId);
     synth->storage.modulatorPreset->loadPresetFrom(path, &synth->storage, scene, lfoId);
+    synth->storage.markHostStateChanged();
 
     auto newshape = synth->storage.getPatch().scene[scene].lfo[lfoId].shape.val.i;
 

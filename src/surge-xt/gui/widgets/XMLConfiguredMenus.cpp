@@ -496,6 +496,7 @@ void OscillatorMenu::loadSnapshot(int type, TiXmlElement *e, int idx)
     }
     osc->queue_type = type;
     osc->queue_xmldata = e;
+    storage->markHostStateChanged();
 }
 
 void OscillatorMenu::setOscillatorStorage(OscillatorStorage *o)
@@ -1007,7 +1008,7 @@ void FxMenu::populateForContext(bool isCalledInEffectChooser)
     {
         menu.addItem(Surge::GUI::toOSCase("Paste FX Preset"), [this]() {
             this->pasteFX();
-            this->storage->getPatch().isDirty = true;
+            this->storage->markPatchEdited();
         });
     }
 
@@ -1019,7 +1020,7 @@ void FxMenu::populateForContext(bool isCalledInEffectChooser)
         {
             menu.addItem(Surge::GUI::toOSCase("Paste FX Chain"), [this]() {
                 this->pasteChain();
-                this->storage->getPatch().isDirty = true;
+                this->storage->markPatchEdited();
             });
         }
     }
@@ -1071,7 +1072,7 @@ void FxMenu::populateForContext(bool isCalledInEffectChooser)
                     clearChainUserPresetFiles(sge, cur_fx);
 
                     sge->synth->load_fx_needed = true;
-                    storage->getPatch().isDirty = true;
+                    storage->markPatchEdited();
                     sge->queueRebuildUI();
                 });
             }
@@ -1270,7 +1271,7 @@ void FxMenu::pasteChain()
     Surge::FxClipboard::pasteFxChain(storage, bufs, fxChainClipboard);
     clearChainUserPresetFiles(sge, current_fx);
 
-    storage->getPatch().isDirty = true;
+    storage->markPatchEdited();
     sge->queueRebuildUI();
 }
 

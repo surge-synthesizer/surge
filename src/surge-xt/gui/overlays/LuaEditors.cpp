@@ -2922,7 +2922,7 @@ void FormulaModulatorEditor::applyCode()
     editor->undoManager()->pushFormula(scene, lfo_id, *formulastorage);
     formulastorage->setFormula(mainDocument->getAllContent().toStdString());
     Surge::Formula::requestSharedDataWipe(storage);
-    storage->getPatch().isDirty = true;
+    storage->markPatchEdited();
     editor->forceLfoDisplayRepaint();
     updateDebuggerIfNeeded();
     editor->repaintFrame();
@@ -4020,6 +4020,7 @@ void WavetableScriptEditor::applyCodeToOsc()
     osc->wavetable_script = mainDocument->getAllContent().toStdString();
     osc->wavetable_script_res_base = controlArea->resolutionN->getIntValue();
     osc->wavetable_script_nframes = controlArea->framesN->getIntValue();
+    storage->markHostStateChanged();
 
     int currentFrame = rendererComponent->frameNumber;
     int maxFrames = controlArea->framesN->getIntValue();
