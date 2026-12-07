@@ -320,6 +320,7 @@ void TwistOscillator::init(float pitch, bool is_display, bool nonzero_drift)
         }
         else
         {
+            ownState = false;
             state = storage->memoryPools->twistStates.getItem();
         }
 
