@@ -1790,3 +1790,106 @@ TEST_CASE("Twist Oscillator Borrows Its State From The Pool", "[osc]")
 
     REQUIRE(pool.position == available);
 }
+
+namespace
+{
+std::shared_ptr<SurgeSynthesizer> surgeWithTwist(int sr)
+{
+    auto surge = Surge::Headless::createSurge(sr);
+    auto storage = &surge->storage;
+    auto oscstorage = &(storage->getPatch().scene[0].osc[0]);
+
+    oscstorage->type.val.i = ot_twist;
+    // keeps init from randomising the start phase, so pooled and owned renders match
+    oscstorage->retrigger.val.b = true;
+    storage->memoryPools->resetOscillatorPools(storage);
+    return surge;
+}
+
+std::vector<float> renderTwist(SurgeStorage *storage, int engine, bool isDisplay, bool fm,
+                               TwistOscillator::State **took = nullptr)
+{
+    auto oscstorage = &(storage->getPatch().scene[0].osc[0]);
+    unsigned char oscbuffer alignas(16)[oscillator_buffer_size];
+
+    auto o = (TwistOscillator *)spawn_osc(ot_twist, storage, oscstorage,
+                                          storage->getPatch().scenedata[0],
+                                          storage->getPatch().scenedataOrig[0], oscbuffer);
+    o->init_ctrltypes();
+    o->init_default_values();
+    oscstorage->p[TwistOscillator::twist_engine].val.i = engine;
+
+    float modulator alignas(16)[BLOCK_SIZE_OS];
+    o->assign_fm(modulator);
+
+    stmlib::Random::Seed(1);
+    o->init(60, isDisplay);
+    if (took)
+        *took = o->state;
+
+    std::vector<float> res;
+    double phase = 0;
+    const double dphase = 2.0 * M_PI * 220.0 * storage->dsamplerate_os_inv;
+    for (int b = 0; b < 32; ++b)
+    {
+        for (int i = 0; i < BLOCK_SIZE_OS; ++i)
+        {
+            modulator[i] = (float)std::sin(phase);
+            phase += dphase;
+        }
+        o->process_block(60, 0, true, fm, 1.f);
+        res.insert(res.end(), o->output, o->output + BLOCK_SIZE_OS);
+    }
+
+    o->~TwistOscillator();
+    return res;
+}
+} // namespace
+
+TEST_CASE("Twist Oscillator Pooled State Follows A Sample Rate Change", "[osc]")
+{
+    auto surge = surgeWithTwist(48000);
+    auto storage = &surge->storage;
+
+    for (auto fm : {false, true})
+    {
+        INFO("FM " << fm);
+        surge->setSamplerate(48000);
+
+        TwistOscillator::State *at48{nullptr}, *at96{nullptr};
+        auto before = renderTwist(storage, 0, false, fm, &at48);
+
+        surge->setSamplerate(96000);
+        auto pooled = renderTwist(storage, 0, false, fm, &at96);
+        auto owned = renderTwist(storage, 0, true, fm);
+
+        // the same state comes back, so only rebuilding its resamplers can make these match
+        REQUIRE(at96 == at48);
+        REQUIRE(pooled == owned);
+        REQUIRE(pooled != before);
+    }
+}
+
+TEST_CASE("Twist Oscillator Pooled State Is Clean For FM", "[osc]")
+{
+    auto surge = surgeWithTwist(48000);
+    auto storage = &surge->storage;
+    const auto available = storage->memoryPools->twistStates.position;
+
+    for (int engine = 0; engine < 16; ++engine)
+    {
+        INFO("Twist engine " << engine);
+
+        // leaves the top state's FM downsampler full of another engine's modulator
+        renderTwist(storage, (engine + 1) % 16, false, true);
+
+        auto pooled = renderTwist(storage, engine, false, true);
+        auto owned = renderTwist(storage, engine, true, true);
+        auto unmodulated = renderTwist(storage, engine, true, false);
+
+        REQUIRE(pooled == owned);
+        REQUIRE(pooled != unmodulated);
+    }
+
+    REQUIRE(storage->memoryPools->twistStates.position == available);
+}
