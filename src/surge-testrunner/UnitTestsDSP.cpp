@@ -34,6 +34,8 @@
 #include "ClassicOscillator.h"
 #include "WavetableOscillator.h"
 #include "SampleAndHoldOscillator.h"
+#include "TwistOscillator.h"
+#include "SurgeMemoryPools.h"
 
 #include "catch2/catch_amalgamated.hpp"
 
@@ -45,6 +47,7 @@
 
 #include "sst/plugininfra/cpufeatures.h"
 #include "dsp/effects/chowdsp/shared/chowdsp_DelayLine.h"
+#include "stmlib/utils/random.h"
 
 using namespace Surge::Test;
 
@@ -1706,4 +1709,84 @@ TEST_CASE("First Block Runs At The Steady Rate", "[dsp]") // See issue 7570
                            << " note ons");
         REQUIRE(meanRatio > minMeanRatio);
     }
+}
+
+TEST_CASE("Twist Oscillator Borrows Its State From The Pool", "[osc]")
+{
+    auto surge = Surge::Headless::createSurge(48000);
+    auto storage = &surge->storage;
+    auto oscstorage = &(storage->getPatch().scene[0].osc[0]);
+    auto &pool = storage->memoryPools->twistStates;
+
+    oscstorage->type.val.i = ot_twist;
+    oscstorage->retrigger.val.b = true;
+    storage->memoryPools->resetOscillatorPools(storage);
+
+    const auto available = pool.position;
+    REQUIRE(available > 0);
+    const auto top = pool.pool[available - 1];
+
+    unsigned char oscbuffer alignas(16)[oscillator_buffer_size];
+
+    auto spawn = [&](int engine) {
+        auto o = (TwistOscillator *)spawn_osc(ot_twist, storage, oscstorage,
+                                              storage->getPatch().scenedata[0],
+                                              storage->getPatch().scenedataOrig[0], oscbuffer);
+        o->init_ctrltypes();
+        o->init_default_values();
+        oscstorage->p[TwistOscillator::twist_engine].val.i = engine;
+        return o;
+    };
+
+    {
+        auto o = spawn(0);
+        REQUIRE(o->state == nullptr);
+
+        o->init(60);
+        REQUIRE(o->state == top);
+        REQUIRE(pool.position == available - 1);
+
+        o->retrigger(60, false, true);
+        REQUIRE(o->state == top);
+        REQUIRE(pool.position == available - 1);
+
+        o->~TwistOscillator();
+        REQUIRE(pool.position == available);
+        REQUIRE(pool.pool[available - 1] == top);
+    }
+
+    auto render = [&](int engine, bool isDisplay) {
+        auto o = spawn(engine);
+        stmlib::Random::Seed(1);
+        o->init(60, isDisplay);
+
+        std::vector<float> res;
+        for (int b = 0; b < 32; ++b)
+        {
+            o->process_block(60, 0, true, false, 0);
+            res.insert(res.end(), o->output, o->output + BLOCK_SIZE_OS);
+        }
+
+        o->~TwistOscillator();
+        return res;
+    };
+
+    // A state that another engine has just played through sounds the same as a new one
+    for (int engine = 0; engine < 16; ++engine)
+    {
+        render((engine + 1) % 16, false);
+
+        auto pooled = render(engine, false);
+        auto owned = render(engine, true);
+
+        float peak = 0;
+        for (auto v : pooled)
+            peak = std::max(peak, std::fabs(v));
+
+        INFO("Twist engine " << engine << " peaks at " << peak);
+        REQUIRE(peak > 1e-3);
+        REQUIRE(pooled == owned);
+    }
+
+    REQUIRE(pool.position == available);
 }
