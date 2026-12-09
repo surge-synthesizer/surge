@@ -56,14 +56,46 @@ class ConvolutionEffect : public Effect
     int group_label_ypos(int id) override;
 
     void init() override;
+    void userDataChanged() override;
     void init_ctrltypes() override;
     void init_default_values() override;
     int get_ringout_decay() override;
     void process(float *dataL, float *dataR) override;
+    void process_only_control() override;
 
   private:
     void prep_ir();
     void set_params();
+
+    // Rebuilding the IR drops the convolvers' history, so Size/Start/Reverse changes are
+    // applied with the wet signal faded out, and no more often than this.
+    static constexpr float rebuildFadeSeconds{0.01f};
+    static constexpr float rebuildIntervalSeconds{0.2f};
+
+    // The only host-specific question the rebuild policy asks; an FXConfig hook in sst-effects
+    bool isInEditGesture(int idx) const;
+    bool hasIR() const;
+    bool irParamsChanged() const;
+    bool rebuildDue() const;
+    void applyRebuild();
+    void advanceFade();
+    void endFadeBlock();
+
+    enum class Rebuild
+    {
+        None,
+        FadingOut,
+        FadingIn
+    } rebuild_{Rebuild::None};
+    float fadeLevel_{1.f};
+    int rebuildCooldownBlocks_{0};
+    bool irChangePending_{false};
+    // With no IR the effect passes the dry signal through, so fades to or from that state
+    // crossfade the whole output with the dry signal instead of fading just the wet one
+    bool fadeToDry_{false};
+    alignas(16) std::array<float, BLOCK_SIZE> fadeGain_;
+    alignas(16) std::array<float, BLOCK_SIZE> dryL_;
+    alignas(16) std::array<float, BLOCK_SIZE> dryR_;
 
     pffft::TwoStageConvolver convolverL_;
     pffft::TwoStageConvolver convolverR_;

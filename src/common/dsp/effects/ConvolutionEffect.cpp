@@ -130,11 +130,13 @@ void ConvolutionEffect::init()
 {
     // An IR can be removed from a running instance, so drop any convolver from a previous one.
     initialized = false;
+    rebuild_ = Rebuild::None;
+    fadeLevel_ = 1.f;
+    rebuildCooldownBlocks_ = 0;
+    irChangePending_ = false;
+    fadeToDry_ = false;
 
-    if (!(fxdata->user_data.contains("irname") && fxdata->user_data.contains("samplerate") &&
-          fxdata->user_data.contains("left")))
-        return;
-    if (fxdata->user_data["left"]->size() == 0)
+    if (!hasIR())
         return;
 
     prep_ir();
@@ -298,7 +300,141 @@ void ConvolutionEffect::process(float *dataL, float *dataR)
         lc_.process_block(workL_.data(), workR_.data());
     if (!fxdata->p[convolution_hicut_freq].deactivated)
         hc_.process_block(workL_.data(), workR_.data());
+
+    const bool fading = rebuild_ != Rebuild::None;
+    if (fading)
+    {
+        advanceFade();
+        if (fadeToDry_)
+        {
+            std::copy(dataL, dataL + BLOCK_SIZE, dryL_.begin());
+            std::copy(dataR, dataR + BLOCK_SIZE, dryR_.begin());
+        }
+        else
+        {
+            for (std::size_t i = 0; i < BLOCK_SIZE; i++)
+            {
+                workL_[i] *= fadeGain_[i];
+                workR_[i] *= fadeGain_[i];
+            }
+        }
+    }
+
     mix_.fade_2_blocks_inplace(dataL, workL_.data(), dataR, workR_.data());
+
+    if (fading)
+    {
+        if (fadeToDry_)
+        {
+            for (std::size_t i = 0; i < BLOCK_SIZE; i++)
+            {
+                dataL[i] = dryL_[i] + fadeGain_[i] * (dataL[i] - dryL_[i]);
+                dataR[i] = dryR_[i] + fadeGain_[i] * (dataR[i] - dryR_[i]);
+            }
+        }
+        endFadeBlock();
+    }
+}
+
+void ConvolutionEffect::userDataChanged()
+{
+    // Running already: keep playing the current IR, the convolvers hold their own copy of it
+    if (initialized)
+    {
+        irChangePending_ = true;
+        return;
+    }
+
+    init();
+
+    if (initialized)
+    {
+        rebuild_ = Rebuild::FadingIn;
+        fadeLevel_ = 0.f;
+        fadeToDry_ = true;
+    }
+}
+
+bool ConvolutionEffect::isInEditGesture(int idx) const { return fxdata->p[idx].inEditGesture; }
+
+bool ConvolutionEffect::hasIR() const
+{
+    auto &ud = fxdata->user_data;
+    return ud.contains("irname") && ud.contains("samplerate") && ud.contains("left") &&
+           ud.at("left") && !ud.at("left")->empty();
+}
+
+bool ConvolutionEffect::irParamsChanged() const
+{
+    return fxdata->p[convolution_size].val.f != old_convolution_size_ ||
+           fxdata->p[convolution_start].val.f != old_start_ ||
+           fxdata->p[convolution_reverse].val.f != old_reverse_ ||
+           fxdata->p[convolution_reverse].deactivated != old_reverse_deactivated_;
+}
+
+void ConvolutionEffect::advanceFade()
+{
+    const float step = 1.f / (rebuildFadeSeconds * storage->samplerate);
+    const float delta = (rebuild_ == Rebuild::FadingOut) ? -step : step;
+
+    for (std::size_t i = 0; i < BLOCK_SIZE; i++)
+    {
+        fadeLevel_ = std::clamp(fadeLevel_ + delta, 0.f, 1.f);
+        fadeGain_[i] = fadeLevel_;
+    }
+}
+
+bool ConvolutionEffect::rebuildDue() const
+{
+    // While a slider is held, keep the current IR and rebuild once it's let go
+    const bool paramsSettled = irParamsChanged() && !isInEditGesture(convolution_size) &&
+                               !isInEditGesture(convolution_start) &&
+                               !isInEditGesture(convolution_reverse);
+
+    return rebuildCooldownBlocks_ == 0 && (irChangePending_ || paramsSettled);
+}
+
+void ConvolutionEffect::applyRebuild()
+{
+    irChangePending_ = false;
+    rebuildCooldownBlocks_ =
+        static_cast<int>(std::ceil(rebuildIntervalSeconds * storage->samplerate / BLOCK_SIZE));
+
+    if (hasIR())
+        prep_ir();
+    else
+        initialized = false;
+}
+
+void ConvolutionEffect::endFadeBlock()
+{
+    if (rebuild_ == Rebuild::FadingOut && fadeLevel_ == 0.f)
+    {
+        applyRebuild();
+        rebuild_ = initialized ? Rebuild::FadingIn : Rebuild::None;
+    }
+    else if (rebuild_ == Rebuild::FadingIn && fadeLevel_ == 1.f)
+    {
+        rebuild_ = Rebuild::None;
+        fadeToDry_ = false;
+    }
+}
+
+void ConvolutionEffect::process_only_control()
+{
+    if (!initialized)
+        return;
+
+    // Rung out, so there's no tail to protect: apply changes, and finish any fade, right away
+    if (rebuildCooldownBlocks_ > 0)
+        rebuildCooldownBlocks_--;
+
+    if (rebuild_ == Rebuild::FadingOut || (rebuild_ == Rebuild::None && rebuildDue()))
+        applyRebuild();
+
+    rebuild_ = Rebuild::None;
+    fadeLevel_ = 1.f;
+    fadeToDry_ = false;
 }
 
 void ConvolutionEffect::prep_ir()
@@ -414,13 +550,19 @@ void ConvolutionEffect::set_params()
     delayTime_.newValue(delay_samples);
     delayTime_.process();
 
-    // Do we need a reload for non-modulatable parameter changes?
-    if (storage->samplerate != old_samplerate_ ||
-        fxdata->p[convolution_size].val.f != old_convolution_size_ ||
-        fxdata->p[convolution_start].val.f != old_start_ ||
-        fxdata->p[convolution_reverse].val.f != old_reverse_ ||
-        fxdata->p[convolution_reverse].deactivated != old_reverse_deactivated_)
+    // The stream is interrupted by a sample rate change anyway, so there's nothing to fade
+    if (storage->samplerate != old_samplerate_)
     {
         prep_ir();
+        return;
+    }
+
+    if (rebuildCooldownBlocks_ > 0)
+        rebuildCooldownBlocks_--;
+
+    if (rebuild_ == Rebuild::None && rebuildDue())
+    {
+        rebuild_ = Rebuild::FadingOut;
+        fadeToDry_ = !hasIR();
     }
 }

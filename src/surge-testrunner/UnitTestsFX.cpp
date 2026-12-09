@@ -126,8 +126,9 @@ TEST_CASE("Convolution IR Swap Keeps The Effect And Its Modulation", "[fx]")
     auto surge = Surge::Headless::createSurge(44100);
     REQUIRE(surge);
 
+    // Long enough for an IR swap's fade out and back in
     auto step = [&surge]() {
-        for (int i = 0; i < 10; ++i)
+        for (int i = 0; i < 100; ++i)
             surge->process();
     };
 
@@ -228,6 +229,199 @@ TEST_CASE("Convolution Initializes With Short Impulse Responses", "[fx]")
             }
         }
     }
+}
+
+namespace
+{
+// A convolution effect fed a sine directly, so clicks show up as jumps between samples.
+struct ConvolutionRig
+{
+    std::shared_ptr<SurgeSynthesizer> surge;
+    float prevL{0.f};
+    alignas(16) std::array<float, BLOCK_SIZE> L{};
+    alignas(16) std::array<float, BLOCK_SIZE> R{};
+
+    ConvolutionRig()
+    {
+        surge = Surge::Headless::createSurge(44100);
+        REQUIRE(surge);
+        for (int i = 0; i < 10; ++i)
+            surge->process();
+        Surge::Test::setFX(surge, 0, fxt_convolution);
+
+        queueIR(noiseIR(1234));
+        REQUIRE(effect()->initialized);
+    }
+
+    // A decaying noise tail, long enough that losing it is plainly audible
+    static std::vector<float> noiseIR(uint32_t seed)
+    {
+        std::vector<float> ir(4096);
+        for (std::size_t i = 0; i < ir.size(); ++i)
+        {
+            seed = seed * 1664525u + 1013904223u;
+            ir[i] = ((seed >> 8) / float(1 << 24) - 0.5f) * std::exp(-4.f * i / ir.size());
+        }
+        return ir;
+    }
+
+    // Applies the swap right away, as the synth would at the start of its next block. An empty
+    // IR removes it.
+    void queueIR(const std::vector<float> &ir)
+    {
+        auto &sync = surge->fxsync[0];
+        sync.user_data.clear();
+        if (!ir.empty())
+        {
+            sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string("Noise"));
+            sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(44100.f));
+            sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(ir));
+        }
+        surge->fx_reload_user_data[0] = true;
+        surge->loadFx(false, false);
+    }
+
+    ConvolutionEffect *effect() { return dynamic_cast<ConvolutionEffect *>(surge->fx[0].get()); }
+    Parameter &param(int idx) { return surge->storage.getPatch().fx[0].p[idx]; }
+
+    float maxJump{0.f}, peak{0.f};
+
+    void processBlock(int64_t blockIndex)
+    {
+        for (int i = 0; i < BLOCK_SIZE; ++i)
+        {
+            auto t = (blockIndex * BLOCK_SIZE + i) / 44100.0;
+            L[i] = R[i] = 0.5f * std::sin(2.0 * 3.14159265358979 * 440.0 * t);
+        }
+        effect()->process(L.data(), R.data());
+        for (int i = 0; i < BLOCK_SIZE; ++i)
+        {
+            maxJump = std::max(maxJump, std::fabs(L[i] - prevL));
+            peak = std::max(peak, std::fabs(L[i]));
+            prevL = L[i];
+        }
+    }
+};
+
+constexpr int blocksPerSecond = 44100 / BLOCK_SIZE;
+} // namespace
+
+TEST_CASE("Convolution Rebuilds On Size And Start Changes Without Clicking", "[fx]")
+{
+    ConvolutionRig swept, reference;
+    int64_t b = 0;
+
+    // Let the reverb build up before measuring
+    for (; b < blocksPerSecond; ++b)
+    {
+        swept.processBlock(b);
+        reference.processBlock(b);
+    }
+    swept.maxJump = swept.peak = 0.f;
+
+    // Automation-style sweep: a new value every block, no edit gesture
+    const float finalStart = 0.4f;
+    reference.param(ConvolutionEffect::convolution_start).val.f = finalStart;
+
+    for (int i = 0; i < blocksPerSecond; ++i, ++b)
+    {
+        swept.param(ConvolutionEffect::convolution_start).val.f =
+            finalStart * (i + 1) / blocksPerSecond;
+        swept.processBlock(b);
+        reference.processBlock(b);
+    }
+
+    for (int i = 0; i < blocksPerSecond; ++i, ++b)
+    {
+        swept.processBlock(b);
+        reference.processBlock(b);
+    }
+
+    // A 440 Hz sine moves by at most ~6% of its peak between samples; a cut tail jumps much more
+    INFO("peak " << swept.peak << " largest jump " << swept.maxJump);
+    REQUIRE(swept.peak > 0.f);
+    REQUIRE(swept.maxJump < 0.15f * swept.peak);
+
+    // The final value has landed: once both have settled, the swept one sounds like one that
+    // was always set there.
+    float maxDiff = 0.f;
+    for (int i = 0; i < blocksPerSecond / 4; ++i, ++b)
+    {
+        swept.processBlock(b);
+        reference.processBlock(b);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            maxDiff = std::max(maxDiff, std::fabs(swept.L[s] - reference.L[s]));
+    }
+    REQUIRE(maxDiff < 1e-4f);
+}
+
+TEST_CASE("Convolution Fades When The IR Is Switched Or Removed", "[fx]")
+{
+    ConvolutionRig rig;
+    int64_t b = 0;
+
+    auto run = [&](int blocks) {
+        for (int i = 0; i < blocks; ++i, ++b)
+            rig.processBlock(b);
+    };
+
+    run(blocksPerSecond);
+    rig.maxJump = rig.peak = 0.f;
+
+    SECTION("Switching to another IR")
+    {
+        rig.queueIR(ConvolutionRig::noiseIR(99));
+        run(blocksPerSecond / 2);
+        REQUIRE(rig.effect()->initialized);
+    }
+
+    SECTION("Removing the IR, then loading one into the empty effect")
+    {
+        rig.queueIR({});
+        run(blocksPerSecond / 2);
+        REQUIRE(!rig.effect()->initialized);
+
+        rig.queueIR(ConvolutionRig::noiseIR(99));
+        run(blocksPerSecond / 2);
+        REQUIRE(rig.effect()->initialized);
+    }
+
+    INFO("peak " << rig.peak << " largest jump " << rig.maxJump);
+    REQUIRE(rig.maxJump < 0.15f * rig.peak);
+}
+
+TEST_CASE("Convolution Defers Rebuilds Until The Edit Gesture Ends", "[fx]")
+{
+    ConvolutionRig edited, untouched;
+    int64_t b = 0;
+
+    for (; b < blocksPerSecond; ++b)
+    {
+        edited.processBlock(b);
+        untouched.processBlock(b);
+    }
+
+    auto &start = edited.param(ConvolutionEffect::convolution_start);
+    start.inEditGesture = true;
+
+    for (int i = 0; i < blocksPerSecond / 2; ++i, ++b)
+    {
+        start.val.f = 0.5f * (i + 1) / (blocksPerSecond / 2);
+        edited.processBlock(b);
+        untouched.processBlock(b);
+        REQUIRE(edited.L == untouched.L);
+    }
+
+    start.inEditGesture = false;
+
+    bool diverged = false;
+    for (int i = 0; i < blocksPerSecond / 2; ++i, ++b)
+    {
+        edited.processBlock(b);
+        untouched.processBlock(b);
+        diverged = diverged || (edited.L != untouched.L);
+    }
+    REQUIRE(diverged);
 }
 
 TEST_CASE("Move FX With Assigned Modulation", "[fx]")
