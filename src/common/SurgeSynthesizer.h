@@ -618,6 +618,9 @@ class alignas(16) SurgeSynthesizer
     std::array<BiquadFilter, n_hpBQ> hpA, hpB;
 
     bool fx_reload[n_fx_slots]; // if true, reload new effect parameters from fxsync
+    // if true, swap fxsync's user data into the running effect and re-init it, keeping its
+    // parameters and modulation; a pending type change or fx_reload takes precedence
+    bool fx_reload_user_data[n_fx_slots];
     FxStorage fxsync[n_fx_slots]{
         FxStorage(fxslot_ains1),   FxStorage(fxslot_ains2),   FxStorage(fxslot_bins1),
         FxStorage(fxslot_bins2),   FxStorage(fxslot_send1),   FxStorage(fxslot_send2),

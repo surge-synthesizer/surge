@@ -128,6 +128,9 @@ int ConvolutionEffect::group_label_ypos(int id)
 
 void ConvolutionEffect::init()
 {
+    // An IR can be removed from a running instance, so drop any convolver from a previous one.
+    initialized = false;
+
     if (!(fxdata->user_data.contains("irname") && fxdata->user_data.contains("samplerate") &&
           fxdata->user_data.contains("left")))
         return;
@@ -378,6 +381,7 @@ void ConvolutionEffect::prep_ir()
     s = s && convolverR_.init(hd_size, tl_size, irRsub);
     if (!s)
     {
+        initialized = false;
         storage->reportError(
             "Error initializing the convolution engine. The effect will not process audio!",
             "Convolution Error");

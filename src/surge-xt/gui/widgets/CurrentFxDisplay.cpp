@@ -43,13 +43,14 @@ struct ConvolutionButton : public juce::Component, public juce::SettableTooltipC
     SurgeGUIEditor *sge{nullptr};
     void setSurgeGUIEditor(SurgeGUIEditor *s) { sge = s; }
 
-    CurrentFxDisplay *cfxd{nullptr};
-    void setCurrentFxDisplay(CurrentFxDisplay *p) { cfxd = p; }
+    // The accessible overlay that sits on top of us; both are owned by CurrentFxDisplay.
+    juce::Component *accOverlay{nullptr};
 
     ConvolutionEffect *fx{nullptr};
     FxStorage *fxs{nullptr};
     int slot{-1};
-    std::string irname{"No impulse response loaded!"};
+    static constexpr const char *noIRLoaded{"No impulse response loaded!"};
+    std::string irname{noIRLoaded};
 
     void setEffect(ConvolutionEffect *f, FxStorage *s, int n)
     {
@@ -376,18 +377,39 @@ struct ConvolutionButton : public juce::Component, public juce::SettableTooltipC
     void clearIR()
     {
         sge->undoManager()->pushFX(slot);
-        FxStorage &sync = sge->synth->fxsync[slot];
-        sync.user_data.clear();
-        // Copy existing parameters to the reload parameter storage, so when we
-        // reload everything doesn't jump.
-        sync.type = fxs->type;
-        sync.return_level = fxs->return_level;
-        for (std::size_t i = 0; i < n_fx_params; i++)
+        swapUserData({}, noIRLoaded);
+    }
+
+    // Swaps the IR into the running effect rather than reloading the FX, which would respawn
+    // it, wipe its modulation and rebuild the editor (destroying the focused IR menu).
+    void swapUserData(decltype(FxStorage::user_data) &&userData, const std::string &name)
+    {
         {
-            sync.p[i] = fxs->p[i];
+            std::lock_guard<std::mutex> g(sge->synth->fxSpawnMutex);
+            sge->synth->fxsync[slot].user_data = std::move(userData);
+            sge->synth->fx_reload_user_data[slot] = true;
+            sge->synth->load_fx_needed = true;
         }
-        sge->synth->fx_reload[slot] = true;
-        sge->synth->load_fx_needed = true;
+
+        storage->markHostStateChanged();
+
+        irname = name;
+        setTooltip(isNameTruncated() ? irname : "");
+        repaint();
+
+        if (accOverlay)
+        {
+            accOverlay->setTitle(irname);
+            accOverlay->setDescription(irname);
+
+            if (auto ah = accOverlay->getAccessibilityHandler())
+                ah->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+
+            // As with the wavetable selector, leave focus here however the IR got picked.
+            // Menu actions run asynchronously, and JUCE asserts on focusing a hidden component.
+            if (accOverlay->isShowing())
+                Surge::GUI::grabKeyboardFocusIfAllowed(accOverlay);
+        }
     }
 
     void jogIR(int dir)
@@ -487,10 +509,8 @@ struct ConvolutionButton : public juce::Component, public juce::SettableTooltipC
         if (!reader->read(&buf, 0, reader->lengthInSamples, 0, true, true))
             return false;
 
-        FxStorage &sync = sge->synth->fxsync[slot];
-
         std::string name = juce::File(file).getFileNameWithoutExtension().toStdString();
-        sync.user_data.clear();
+        decltype(FxStorage::user_data) userData;
 
         // Filename
         // Make it relative to the data directories with special tokens, if it's
@@ -520,40 +540,27 @@ struct ConvolutionButton : public juce::Component, public juce::SettableTooltipC
             file = juce::File::addTrailingSeparator(juce::String(std::string(pt_sys_data))) +
                    f.getRelativePathFrom(sysDir);
         }
-        sync.user_data.emplace("filename", ArbitraryBlockStorage::from_string(file.toStdString()));
-        sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string(name));
+        userData.emplace("filename", ArbitraryBlockStorage::from_string(file.toStdString()));
+        userData.emplace("irname", ArbitraryBlockStorage::from_string(name));
 
         // Sample rate.
-        sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(reader->sampleRate));
+        userData.emplace("samplerate", ArbitraryBlockStorage::from_float(reader->sampleRate));
 
         // Left channel (or mono channel, if it's the only one)
-        sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(std::span<const float>(
-                                           buf.getReadPointer(0), reader->lengthInSamples)));
+        userData.emplace("left", ArbitraryBlockStorage::from_floats(std::span<const float>(
+                                     buf.getReadPointer(0), reader->lengthInSamples)));
 
         // Right channel, if it exists.
         if (reader->numChannels == 2)
         {
-            sync.user_data.emplace("right",
-                                   ArbitraryBlockStorage::from_floats(std::span<const float>(
-                                       buf.getReadPointer(1), reader->lengthInSamples)));
+            userData.emplace("right", ArbitraryBlockStorage::from_floats(std::span<const float>(
+                                          buf.getReadPointer(1), reader->lengthInSamples)));
         }
 
-        // Copy existing parameters to the reload parameter storage, so when we
-        // reload everything doesn't jump.
-        sync.type = fxs->type;
-        sync.return_level = fxs->return_level;
-        for (std::size_t i = 0; i < n_fx_params; i++)
-        {
-            sync.p[i] = fxs->p[i];
-        }
-        sge->synth->fx_reload[slot] = true;
-        sge->synth->load_fx_needed = true;
-        storage->markHostStateChanged();
-
-        if (cfxd)
-            cfxd->had_focus = true;
-
+        // Undo snapshots the patch, so it has to be taken before the swap is queued.
         sge->undoManager()->pushFX(slot);
+        swapUserData(std::move(userData), name);
+
         std::string announce = "Loaded impulse response ";
         announce += name;
         sge->enqueueAccessibleAnnouncement(announce);
@@ -595,7 +602,6 @@ CurrentFxDisplay::CurrentFxDisplay(SurgeGUIEditor *e)
 {
     editor_ = e;
     storage = e->getStorage();
-    had_focus = false;
 }
 
 CurrentFxDisplay::~CurrentFxDisplay() {}
@@ -785,15 +791,15 @@ void CurrentFxDisplay::convolutionLayout()
     // button->setWantsKeyboardFocus(true);
     button->setStorage(storage);
     button->setSurgeGUIEditor(editor_);
-    button->setCurrentFxDisplay(this);
     button->setEffect(&fx, &storage->getPatch().fx[current_fx_], current_fx_);
     button->setBounds(vr);
     auto ol = std::make_unique<OverlayAsAccessibleButton<ConvolutionButton>>(
-        button.get(), "No impulse response loaded!", juce::AccessibilityRole::button);
+        button.get(), ConvolutionButton::noIRLoaded, juce::AccessibilityRole::button);
+    button->accOverlay = ol.get();
     irbutton = std::move(button);
     editor_->addAndMakeVisibleWithTracking(this, *irbutton);
 
-    std::string irname("No impulse response loaded!");
+    std::string irname(ConvolutionButton::noIRLoaded);
     if (fx.initialized)
     {
         irname = storage->getPatch().fx[current_fx_].by_key("irname").to_string();
@@ -817,12 +823,6 @@ void CurrentFxDisplay::convolutionLayout()
     menu = std::move(ol);
     menu->setBounds(vr);
     editor_->addAndMakeVisibleWithTracking(this, *menu);
-
-    if (had_focus)
-    {
-        Surge::GUI::grabKeyboardFocusIfAllowed(menu.get());
-        had_focus = false;
-    }
 }
 
 void CurrentFxDisplay::conditionerRender()
