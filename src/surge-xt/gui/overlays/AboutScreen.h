@@ -88,7 +88,7 @@ struct AboutScreen : public juce::Component,
         "https://www.steinberg.net/en/company/technologies/vst3.html",
         "https://developer.apple.com/documentation/audiounit",
         "https://www.gnu.org/licenses/gpl-3.0-standalone.html",
-        "https://discord.gg/aFQDdMV",
+        "https://discord.gg/spGANHw",
         "https://juce.com",
         "https://cleveraudio.org",
         "https://www.steinberg.net/technology/"};
