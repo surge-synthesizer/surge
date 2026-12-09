@@ -192,6 +192,44 @@ TEST_CASE("Convolution IR Swap Keeps The Effect And Its Modulation", "[fx]")
     }
 }
 
+TEST_CASE("Convolution Initializes With Short Impulse Responses", "[fx]")
+{
+    // Some bundled IRs are only ~150 samples, and Start trims them to as little as 10%
+    for (int len : {1, 17, 71, 72, 165, 460})
+    {
+        for (float start : {0.f, 0.5f, 0.9f})
+        {
+            DYNAMIC_SECTION("IR length " << len << " start " << start)
+            {
+                auto surge = Surge::Headless::createSurge(44100);
+                REQUIRE(surge);
+
+                for (int i = 0; i < 10; ++i)
+                    surge->process();
+                Surge::Test::setFX(surge, 0, fxt_convolution);
+
+                auto &sync = surge->fxsync[0];
+                std::vector<float> ir(len, 0.f);
+                ir[0] = 1.f;
+                sync.user_data.clear();
+                sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string("Short"));
+                sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(44100.f));
+                sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(ir));
+                surge->fx_reload_user_data[0] = true;
+                surge->load_fx_needed = true;
+
+                surge->storage.getPatch().fx[0].p[ConvolutionEffect::convolution_start].val.f =
+                    start;
+
+                for (int i = 0; i < 10; ++i)
+                    surge->process();
+
+                REQUIRE(dynamic_cast<ConvolutionEffect *>(surge->fx[0].get())->initialized);
+            }
+        }
+    }
+}
+
 TEST_CASE("Move FX With Assigned Modulation", "[fx]")
 {
     auto step = [](auto surge) {
