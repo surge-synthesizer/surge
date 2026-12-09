@@ -377,6 +377,9 @@ void ConvolutionEffect::prep_ir()
     }
     hd_size = tl_size / 64;
     hd_size = std::max(hd_size, std::max(BLOCK_SIZE, 16));
+    // IRs under ~144 samples (short ones, or trimmed by Start) would get a tail block smaller
+    // than the head, which the convolver rejects
+    tl_size = std::max(tl_size, hd_size);
     s = s && convolverL_.init(hd_size, tl_size, irLsub);
     s = s && convolverR_.init(hd_size, tl_size, irRsub);
     if (!s)
