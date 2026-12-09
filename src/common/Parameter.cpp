@@ -2010,6 +2010,7 @@ void Parameter::bound_value(bool force_integer)
             break;
         }
         case ct_bandwidth:
+        case ct_convolution_delay:
         {
             val.f = floor(val.f * 10) / 10.0;
             break;
