@@ -34,6 +34,7 @@
 
 #include "UnitTestUtilities.h"
 #include "AudioInputEffect.h"
+#include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
 
@@ -117,6 +118,77 @@ TEST_CASE("Airwindows Loud", "[fx]")
                 surge->process();
             }
         }
+    }
+}
+
+TEST_CASE("Convolution IR Swap Keeps The Effect And Its Modulation", "[fx]")
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+
+    auto step = [&surge]() {
+        for (int i = 0; i < 10; ++i)
+            surge->process();
+    };
+
+    step();
+    Surge::Test::setFX(surge, 0, fxt_convolution);
+    step();
+
+    auto &fxs = surge->storage.getPatch().fx[0];
+    auto mixId = fxs.p[ConvolutionEffect::convolution_mix].id;
+
+    // Same hand-off as the UI: fill fxsync with the IR, then ask the synth to swap it in.
+    auto queueIR = [&](const std::string &name) {
+        auto &sync = surge->fxsync[0];
+        sync.user_data.clear();
+
+        if (!name.empty())
+        {
+            std::vector<float> ir(512, 0.f);
+            ir[0] = 1.f;
+            ir[100] = 0.5f;
+            sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string(name));
+            sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(44100.f));
+            sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(ir));
+        }
+
+        surge->fx_reload_user_data[0] = true;
+        surge->load_fx_needed = true;
+    };
+
+    queueIR("First");
+    step();
+    REQUIRE(fxs.by_key("irname").to_string() == "First");
+
+    REQUIRE(surge->setModDepth01(mixId, ms_slfo1, 0, 0, 0.3));
+    REQUIRE(surge->isActiveModulation(mixId, ms_slfo1, 0, 0));
+
+    auto *effectBefore = surge->fx[0].get();
+    surge->refresh_editor = false;
+
+    SECTION("Loading another IR")
+    {
+        queueIR("Second");
+        step();
+
+        REQUIRE(fxs.by_key("irname").to_string() == "Second");
+        REQUIRE(surge->isActiveModulation(mixId, ms_slfo1, 0, 0));
+        REQUIRE(surge->fx[0].get() == effectBefore);
+        REQUIRE(!surge->refresh_editor);
+        REQUIRE(dynamic_cast<ConvolutionEffect *>(surge->fx[0].get())->initialized);
+    }
+
+    SECTION("Removing the IR")
+    {
+        queueIR("");
+        step();
+
+        REQUIRE(!fxs.user_data.contains("irname"));
+        REQUIRE(surge->isActiveModulation(mixId, ms_slfo1, 0, 0));
+        REQUIRE(surge->fx[0].get() == effectBefore);
+        REQUIRE(!surge->refresh_editor);
+        REQUIRE(!dynamic_cast<ConvolutionEffect *>(surge->fx[0].get())->initialized);
     }
 }
 

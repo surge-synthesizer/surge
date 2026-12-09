@@ -98,6 +98,7 @@ SurgeSynthesizer::SurgeSynthesizer(PluginLayer *parent, const std::string &suppl
     {
         fxsync[i] = storage.getPatch().fx[i];
         fx_reload[i] = false;
+        fx_reload_user_data[i] = false;
         fx_reload_mod[i] = false;
     }
 
@@ -3287,8 +3288,24 @@ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
     {
         localSendFX[s] = false;
         bool something_changed = false;
-        if ((fxsync[s].type.val.i != storage.getPatch().fx[s].type.val.i) || force_reload_all ||
-            fx_reload[s])
+        bool full_reload = (fxsync[s].type.val.i != storage.getPatch().fx[s].type.val.i) ||
+                           force_reload_all || fx_reload[s];
+
+        if (fx_reload_user_data[s])
+        {
+            fx_reload_user_data[s] = false;
+
+            if (!full_reload && fx[s])
+            {
+                std::lock_guard<std::mutex> g(fxSpawnMutex);
+                storage.getPatch().fx[s].user_data = fxsync[s].user_data;
+                fxsync[s].user_data.clear();
+                storage.getPatch().isDirty = true;
+                fx[s]->init();
+            }
+        }
+
+        if (full_reload)
         {
             localSendFX[s] = true;
             storage.getPatch().isDirty = true;
