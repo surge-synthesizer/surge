@@ -549,6 +549,8 @@ class Parameter
     bool porta_constrate{}, porta_gliss{}, porta_retrigger{};
     int porta_curve{};
     int deform_type{};
+    // Set by the editor between the begin and end of a UI edit (e.g. while a slider is held)
+    bool inEditGesture{};
 
     enum ParamDisplayType
     {

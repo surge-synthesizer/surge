@@ -3301,7 +3301,7 @@ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
                 storage.getPatch().fx[s].user_data = fxsync[s].user_data;
                 fxsync[s].user_data.clear();
                 storage.getPatch().isDirty = true;
-                fx[s]->init();
+                fx[s]->userDataChanged();
             }
         }
 

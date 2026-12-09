@@ -799,8 +799,10 @@ void CurrentFxDisplay::convolutionLayout()
     irbutton = std::move(button);
     editor_->addAndMakeVisibleWithTracking(this, *irbutton);
 
+    // Not fx.initialized: an IR swap fades out on the old IR after the patch already holds the new
+    // one, and by_key() would dereference a missing key
     std::string irname(ConvolutionButton::noIRLoaded);
-    if (fx.initialized)
+    if (storage->getPatch().fx[current_fx_].user_data.contains("irname"))
     {
         irname = storage->getPatch().fx[current_fx_].by_key("irname").to_string();
     }
