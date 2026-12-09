@@ -209,6 +209,10 @@ void ConvolutionEffect::init_ctrltypes()
     fxdata->p[convolution_reverse].modulateable = false;
     fxdata->p[convolution_reverse].posy_offset = 3;
 
+    // Each change to these rebuilds the IR
+    for (auto idx : {convolution_size, convolution_start, convolution_reverse})
+        fxdata->p[idx].expensive_to_change = true;
+
     fxdata->p[convolution_tilt_center].set_name("Tilt Center");
     fxdata->p[convolution_tilt_center].set_type(ct_freq_audible_deactivatable);
     fxdata->p[convolution_tilt_center].set_extend_range(false);
@@ -336,9 +340,11 @@ void ConvolutionEffect::process(float *dataL, float *dataR)
     }
 }
 
+// Audio thread, from SurgeSynthesizer::loadFx with fxSpawnMutex held
 void ConvolutionEffect::userDataChanged()
 {
-    // Running already: keep playing the current IR, the convolvers hold their own copy of it
+    // Already running: fxdata->user_data now holds the incoming IR, while the outgoing one lives
+    // on in the convolvers (see prep_ir), so it can keep playing through the fade out
     if (initialized)
     {
         irChangePending_ = true;
@@ -354,8 +360,6 @@ void ConvolutionEffect::userDataChanged()
         fadeToDry_ = true;
     }
 }
-
-bool ConvolutionEffect::isInEditGesture(int idx) const { return fxdata->p[idx].inEditGesture; }
 
 bool ConvolutionEffect::hasIR() const
 {
@@ -386,12 +390,7 @@ void ConvolutionEffect::advanceFade()
 
 bool ConvolutionEffect::rebuildDue() const
 {
-    // While a slider is held, keep the current IR and rebuild once it's let go
-    const bool paramsSettled = irParamsChanged() && !isInEditGesture(convolution_size) &&
-                               !isInEditGesture(convolution_start) &&
-                               !isInEditGesture(convolution_reverse);
-
-    return rebuildCooldownBlocks_ == 0 && (irChangePending_ || paramsSettled);
+    return rebuildCooldownBlocks_ == 0 && (irChangePending_ || irParamsChanged());
 }
 
 void ConvolutionEffect::applyRebuild()
@@ -437,6 +436,9 @@ void ConvolutionEffect::process_only_control()
     fadeToDry_ = false;
 }
 
+// Everything is copied out of fxdata->user_data here, and the convolvers keep their own
+// FFT'd copy of the IR, so nothing refers to user_data afterwards. The IR crossfade relies on
+// this: user_data can already hold the next IR while the convolvers still play the last one.
 void ConvolutionEffect::prep_ir()
 {
     bool s = true;

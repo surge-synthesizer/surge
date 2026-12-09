@@ -99,7 +99,8 @@ std::string SurgeGUIEditor::getAccessibleModulationVoiceover(long ptag)
     return mss.val + " mod " + mss.dvalplus;
 }
 
-void SurgeGUIEditor::updateInfowindowContents(int ptag, bool isModulated)
+void SurgeGUIEditor::updateInfowindowContents(int ptag, bool isModulated,
+                                              std::optional<float> pendingValue01)
 {
     auto pid = ptag - start_paramtags;
     auto p = synth->storage.getPatch().param_ptr[pid];
@@ -145,8 +146,16 @@ void SurgeGUIEditor::updateInfowindowContents(int ptag, bool isModulated)
         SurgeSynthesizer::ID ptagid;
         synth->fromSynthSideId(pid, ptagid);
 
-        synth->getParameterDisplay(ptagid, pdisp);
-        synth->getParameterDisplayAlt(ptagid, pdispalt);
+        if (pendingValue01)
+        {
+            p->get_display(pdisp, true, *pendingValue01);
+            p->get_display_alt(pdispalt, true, *pendingValue01);
+        }
+        else
+        {
+            synth->getParameterDisplay(ptagid, pdisp);
+            synth->getParameterDisplayAlt(ptagid, pdispalt);
+        }
         paramInfowindow->setLabels("", pdisp, pdispalt);
         paramInfowindow->clearMDIWS();
     }

@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <set>
 
 #include "HeadlessUtils.h"
 #include "Player.h"
@@ -390,38 +391,30 @@ TEST_CASE("Convolution Fades When The IR Is Switched Or Removed", "[fx]")
     REQUIRE(rig.maxJump < 0.15f * rig.peak);
 }
 
-TEST_CASE("Convolution Defers Rebuilds Until The Edit Gesture Ends", "[fx]")
+TEST_CASE("Convolution Marks The Parameters That Rebuild The IR As Expensive", "[fx]")
 {
-    ConvolutionRig edited, untouched;
-    int64_t b = 0;
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+    for (int i = 0; i < 10; ++i)
+        surge->process();
 
-    for (; b < blocksPerSecond; ++b)
-    {
-        edited.processBlock(b);
-        untouched.processBlock(b);
-    }
+    auto &fxs = surge->storage.getPatch().fx[0];
+    auto expensive = [&fxs]() {
+        std::set<int> res;
+        for (int i = 0; i < n_fx_params; ++i)
+            if (fxs.p[i].expensive_to_change)
+                res.insert(i);
+        return res;
+    };
 
-    auto &start = edited.param(ConvolutionEffect::convolution_start);
-    start.inEditGesture = true;
+    Surge::Test::setFX(surge, 0, fxt_convolution);
+    REQUIRE(expensive() == std::set<int>{ConvolutionEffect::convolution_size,
+                                         ConvolutionEffect::convolution_start,
+                                         ConvolutionEffect::convolution_reverse});
 
-    for (int i = 0; i < blocksPerSecond / 2; ++i, ++b)
-    {
-        start.val.f = 0.5f * (i + 1) / (blocksPerSecond / 2);
-        edited.processBlock(b);
-        untouched.processBlock(b);
-        REQUIRE(edited.L == untouched.L);
-    }
-
-    start.inEditGesture = false;
-
-    bool diverged = false;
-    for (int i = 0; i < blocksPerSecond / 2; ++i, ++b)
-    {
-        edited.processBlock(b);
-        untouched.processBlock(b);
-        diverged = diverged || (edited.L != untouched.L);
-    }
-    REQUIRE(diverged);
+    // The slot's parameters are reused by the next effect, which mustn't inherit the flag
+    Surge::Test::setFX(surge, 0, fxt_delay);
+    REQUIRE(expensive().empty());
 }
 
 TEST_CASE("Move FX With Assigned Modulation", "[fx]")

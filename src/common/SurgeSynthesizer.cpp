@@ -3291,11 +3291,11 @@ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
         bool full_reload = (fxsync[s].type.val.i != storage.getPatch().fx[s].type.val.i) ||
                            force_reload_all || fx_reload[s];
 
-        if (fx_reload_user_data[s])
+        if (!full_reload && fx_reload_user_data[s])
         {
             fx_reload_user_data[s] = false;
 
-            if (!full_reload && fx[s])
+            if (fx[s])
             {
                 std::lock_guard<std::mutex> g(fxSpawnMutex);
                 storage.getPatch().fx[s].user_data = fxsync[s].user_data;
@@ -3307,6 +3307,8 @@ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
 
         if (full_reload)
         {
+            // The full reload takes the user data from fxsync too
+            fx_reload_user_data[s] = false;
             localSendFX[s] = true;
             storage.getPatch().isDirty = true;
             fx_reload[s] = false;

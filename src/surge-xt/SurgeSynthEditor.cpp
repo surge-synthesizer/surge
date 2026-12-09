@@ -788,7 +788,6 @@ void SurgeSynthEditor::beginParameterEdit(Parameter *p)
     // std::cout << "BEGIN EDIT " << p->get_name() << std::endl;
     auto par = processor.paramsByID[processor.surge->idForParameter(p)];
     par->inEditGesture = true;
-    p->inEditGesture = true;
     par->beginChangeGesture();
 }
 
@@ -796,7 +795,6 @@ void SurgeSynthEditor::endParameterEdit(Parameter *p)
 {
     auto par = processor.paramsByID[processor.surge->idForParameter(p)];
     par->inEditGesture = false;
-    p->inEditGesture = false;
     par->endChangeGesture();
     if (fireListenersOnEndEdit)
         processor.paramChangeToListeners(p);

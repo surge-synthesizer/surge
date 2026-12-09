@@ -176,6 +176,7 @@ void Effect::init_ctrltypes()
     for (int j = 0; j < n_fx_params; j++)
     {
         fxdata->p[j].modulateable = true;
+        fxdata->p[j].expensive_to_change = false;
         fxdata->p[j].set_type(ct_none);
     }
 }
