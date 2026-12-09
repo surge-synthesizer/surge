@@ -4298,6 +4298,20 @@ void SurgeGUIEditor::sliderHoverEnd(int tag)
     }
 }
 
+float SurgeGUIEditor::quantizedValue01ForTag(long tag, float value01, bool forceInteger) const
+{
+    auto pid = tag - start_paramtags;
+    auto &params = synth->storage.getPatch().param_ptr;
+
+    if (pid < 0 || pid >= params.size())
+        return value01;
+
+    // Quantizing happens as a value is applied, so apply it to a scratch copy
+    Parameter scratch = *params[pid];
+    scratch.set_value_f01(value01, forceInteger);
+    return scratch.get_value_f01();
+}
+
 std::string SurgeGUIEditor::getDisplayForTag(long tag, bool external, float f)
 {
     if (tag < start_paramtags)
@@ -4877,6 +4891,7 @@ SurgeGUIEditor::layoutComponentForSkin(std::shared_ptr<Surge::GUI::Skin::Control
                                ? Surge::ParamConfig::kHorizontal
                                : Surge::ParamConfig::kVertical);
         hs->setIsSemitone(style & kSemitone);
+        hs->setSendValueOnRelease(p && p->expensive_to_change);
         hs->setIsLightStyle(style & kWhite);
         hs->setIsMiniVertical(style & kMini);
         hs->parameterType = (ctrltypes)p->ctrltype;

@@ -92,6 +92,15 @@ struct ModulatableSlider : public juce::Component,
 
     void paint(juce::Graphics &g) override;
 
+    // For parameters that are expensive to change: a drag moves the slider and its readouts,
+    // but the value is only sent on release. Wheel, keyboard and typed edits still send at once.
+    void setSendValueOnRelease(bool b) { sendValueOnRelease = b; }
+    bool sendValueOnRelease{false};
+    bool isHoldingValueBack() const
+    {
+        return sendValueOnRelease && !isEditingModulation && editTypeWas == DRAG;
+    }
+
     bool isHovered{false};
     float valueOnMouseDown{0.f}, modValueOnMouseDown{0.f}, lastDistance{0.f};
     void mouseEnter(const juce::MouseEvent &event) override;

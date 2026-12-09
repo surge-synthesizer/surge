@@ -551,8 +551,9 @@ class Parameter
     bool porta_constrate{}, porta_gliss{}, porta_retrigger{};
     int porta_curve{};
     int deform_type{};
-    // Set by the editor between the begin and end of a UI edit (e.g. while a slider is held)
-    bool inEditGesture{};
+    // Set by the DSP when applying a new value is costly or interrupts the sound (e.g. the
+    // convolution IR has to be rebuilt), so a UI can choose to send values less often
+    bool expensive_to_change{};
 
     enum ParamDisplayType
     {

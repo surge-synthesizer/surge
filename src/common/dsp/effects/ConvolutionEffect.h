@@ -72,8 +72,6 @@ class ConvolutionEffect : public Effect
     static constexpr float rebuildFadeSeconds{0.01f};
     static constexpr float rebuildIntervalSeconds{0.2f};
 
-    // The only host-specific question the rebuild policy asks; an FXConfig hook in sst-effects
-    bool isInEditGesture(int idx) const;
     bool hasIR() const;
     bool irParamsChanged() const;
     bool rebuildDue() const;
