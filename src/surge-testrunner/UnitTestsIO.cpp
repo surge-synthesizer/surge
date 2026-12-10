@@ -774,6 +774,79 @@ TEST_CASE("Patches carrying malformed MSEGs load safely", "[io]")
     }
 }
 
+namespace
+{
+std::string withStepSeqAttribute(std::string xml, const std::string &name, const std::string &value)
+{
+    const std::string firstSequenceTag{"<sequence scene=\"0\" i=\"0\""};
+    auto tag = xml.find(firstSequenceTag);
+    REQUIRE(tag != std::string::npos);
+    auto key = " " + name + "=\"";
+    auto at = xml.find(key, tag);
+    REQUIRE(at != std::string::npos);
+    REQUIRE(at < xml.find('>', tag));
+    auto start = at + key.size();
+    xml.replace(start, xml.find('"', start) - start, value);
+    return xml;
+}
+} // namespace
+
+TEST_CASE("Patches carrying malformed step sequences load safely", "[io]")
+{
+    auto src = Surge::Headless::createSurge(44100);
+    auto dst = Surge::Headless::createSurge(44100);
+    REQUIRE(src);
+    REQUIRE(dst);
+
+    auto &sp = src->storage.getPatch();
+    sp.scene[0].lfo[0].shape.val.i = lt_stepseq;
+    // a nonzero step is streamed, so there is a value to corrupt
+    sp.stepsequences[0][0].steps[0] = 0.5f;
+    // routed so playing a note runs the sequence
+    REQUIRE(src->setModDepth01(sp.scene[0].osc[0].pitch.id, ms_lfo1, 0, 0, 0.1));
+    auto xml = patchXmlOf(src.get());
+    auto &ds = dst->storage.getPatch().stepsequences[0][0];
+
+    SECTION("loop points outside the sequence")
+    {
+        auto bad = withStepSeqAttribute(xml, "loop_start", "-1");
+        bad = withStepSeqAttribute(bad, "loop_end", "1000");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(ds.loop_start == 0);
+        REQUIRE(ds.loop_end == n_stepseqsteps - 1);
+        playAndRun(dst.get());
+    }
+
+    SECTION("loop points at the ends of an int")
+    {
+        auto bad = withStepSeqAttribute(xml, "loop_start", "2147483647");
+        bad = withStepSeqAttribute(bad, "loop_end", "-2147483648");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(ds.loop_start == n_stepseqsteps - 1);
+        REQUIRE(ds.loop_end == 0);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a step value too large for a float")
+    {
+        loadPatchXml(dst.get(), withStepSeqAttribute(xml, "s0", "1e300"));
+
+        REQUIRE(std::isfinite(ds.steps[0]));
+        REQUIRE(ds.steps[0] >= -1.f);
+        REQUIRE(ds.steps[0] <= 1.f);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a step value outside the range the editor allows")
+    {
+        loadPatchXml(dst.get(), withStepSeqAttribute(xml, "s0", "-7.5"));
+
+        REQUIRE(ds.steps[0] == -1.f);
+    }
+}
+
 TEST_CASE("All Factory Wavetables Are Loadable", "[io]")
 {
     auto surge = Surge::Headless::createSurge(44100, true);

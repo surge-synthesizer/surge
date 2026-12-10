@@ -1115,42 +1115,6 @@ void SurgePatch::copy_globaldata(pdata *d)
 }
 // pdata scenedata[n_scenes][n_scene_params];
 
-namespace
-{
-// a patch can carry any value, but the engine indexes tables and pools with them
-void sanitizeStreamedValue(Parameter &p)
-{
-    if (p.ctrltype == ct_none)
-    {
-        return;
-    }
-
-    switch (p.valtype)
-    {
-    case vt_int:
-        p.val.i = std::clamp(p.val.i, p.val_min.i, p.val_max.i);
-        break;
-    case vt_bool:
-    {
-        // the streamed int lands in val.i, and any byte but 0 or 1 is not a bool
-        unsigned char raw;
-        memcpy(&raw, &p.val.b, 1);
-        if (raw > 1)
-        {
-            p.val.b = true;
-        }
-        break;
-    }
-    case vt_float:
-        if (!std::isfinite(p.val.f))
-        {
-            p.val.f = p.val_default.f;
-        }
-        break;
-    }
-}
-} // namespace
-
 void SurgePatch::update_controls(
     bool init,
     void *init_osc,     // init_osc is the pointer to the data structure of a particular osc to init
@@ -1165,13 +1129,13 @@ void SurgePatch::update_controls(
         {
             for (auto &o : sc.osc)
             {
-                sanitizeStreamedValue(o.type);
+                o.type.sanitizeStreamedValue();
             }
         }
 
         for (auto &f : fx)
         {
-            sanitizeStreamedValue(f.type);
+            f.type.sanitizeStreamedValue();
         }
     }
 
@@ -1223,7 +1187,7 @@ void SurgePatch::update_controls(
 
         for (auto *p : param_ptr)
         {
-            sanitizeStreamedValue(*p);
+            p->sanitizeStreamedValue();
         }
     }
 }
@@ -5077,10 +5041,11 @@ void SurgePatch::stepSeqFromXmlElement(StepSequencerStorage *ss, TiXmlElement *p
     int j;
     if (p->QueryDoubleAttribute("shuffle", &d) == TIXML_SUCCESS)
         ss->shuffle = (float)d;
+    // the editor and the loop length arithmetic assume these index a step
     if (p->QueryIntAttribute("loop_start", &j) == TIXML_SUCCESS)
-        ss->loop_start = j;
+        ss->loop_start = std::clamp(j, 0, n_stepseqsteps - 1);
     if (p->QueryIntAttribute("loop_end", &j) == TIXML_SUCCESS)
-        ss->loop_end = j;
+        ss->loop_end = std::clamp(j, 0, n_stepseqsteps - 1);
     if (p->QueryIntAttribute("trigmask", &j) == TIXML_SUCCESS)
         ss->trigmask = j;
 
@@ -5109,10 +5074,10 @@ void SurgePatch::stepSeqFromXmlElement(StepSequencerStorage *ss, TiXmlElement *p
     {
         std::string txt = fmt::format("s{:d}", s);
 
-        if (p->QueryDoubleAttribute(txt, &d) == TIXML_SUCCESS)
-            ss->steps[s] = (float)d;
-        else
-            ss->steps[s] = 0.f;
+        ss->steps[s] = 0.f;
+        // clamped as a double, since one past float's range doesn't convert
+        if (p->QueryDoubleAttribute(txt, &d) == TIXML_SUCCESS && std::isfinite(d))
+            ss->steps[s] = (float)std::clamp(d, -1.0, 1.0);
     }
 }
 
