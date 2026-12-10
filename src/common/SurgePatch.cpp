@@ -20,6 +20,8 @@
  * https://github.com/surge-synthesizer/surge
  */
 
+#include <cmath>
+#include <cstring>
 #include <iostream>
 #include <list>
 #include <locale>
@@ -1113,12 +1115,66 @@ void SurgePatch::copy_globaldata(pdata *d)
 }
 // pdata scenedata[n_scenes][n_scene_params];
 
+namespace
+{
+// a patch can carry any value, but the engine indexes tables and pools with them
+void sanitizeStreamedValue(Parameter &p)
+{
+    if (p.ctrltype == ct_none)
+    {
+        return;
+    }
+
+    switch (p.valtype)
+    {
+    case vt_int:
+        p.val.i = std::clamp(p.val.i, p.val_min.i, p.val_max.i);
+        break;
+    case vt_bool:
+    {
+        // the streamed int lands in val.i, and any byte but 0 or 1 is not a bool
+        unsigned char raw;
+        memcpy(&raw, &p.val.b, 1);
+        if (raw > 1)
+        {
+            p.val.b = true;
+        }
+        break;
+    }
+    case vt_float:
+        if (!std::isfinite(p.val.f))
+        {
+            p.val.f = p.val_default.f;
+        }
+        break;
+    }
+}
+} // namespace
+
 void SurgePatch::update_controls(
     bool init,
     void *init_osc,     // init_osc is the pointer to the data structure of a particular osc to init
     bool from_streaming // we are loading from a patch
 )
 {
+    if (from_streaming)
+    {
+        // all values are sanitized below, but that relies on a correct spawn of the
+        // oscillator and fx type, so pre-sanitize the type values
+        for (auto &sc : scene)
+        {
+            for (auto &o : sc.osc)
+            {
+                sanitizeStreamedValue(o.type);
+            }
+        }
+
+        for (auto &f : fx)
+        {
+            sanitizeStreamedValue(f.type);
+        }
+    }
+
     int sn = 0;
     for (auto &sc : scene)
     {
@@ -1163,6 +1219,11 @@ void SurgePatch::update_controls(
                     delete t_fx;
                 }
             }
+        }
+
+        for (auto *p : param_ptr)
+        {
+            sanitizeStreamedValue(*p);
         }
     }
 }
@@ -2879,6 +2940,12 @@ void SurgePatch::load_xml(const void *data, int datasize, bool is_preset)
     {
         for (int u = 0; u < n_filterunits_per_scene; u++)
         {
+            auto &ft = sc.filterunit[u].type.val.i;
+            if (ft < 0 || ft >= sst::filters::num_filter_types)
+            {
+                ft = sst::filters::fut_none;
+            }
+
             sc.filterunit[u].subtype.val.i =
                 limit_range(sc.filterunit[u].subtype.val.i, 0,
                             max(0, sst::filters::fut_subcount[sc.filterunit[u].type.val.i] - 1));
@@ -5047,8 +5114,10 @@ void SurgePatch::formulaToXMLElement(FormulaModulatorStorage *fs, TiXmlElement &
 
 void SurgePatch::formulaFromXMLElement(FormulaModulatorStorage *fs, TiXmlElement *parent) const
 {
-    auto fb64 = parent->Attribute("formula");
-    fs->setFormula(Surge::Storage::base64_decode(fb64));
+    if (auto fb64 = parent->Attribute("formula"))
+    {
+        fs->setFormula(Surge::Storage::base64_decode(fb64));
+    }
 
     int interp;
     fs->interpreter = FormulaModulatorStorage::LUA;
