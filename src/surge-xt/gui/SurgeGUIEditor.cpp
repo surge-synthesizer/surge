@@ -3570,7 +3570,8 @@ bool SurgeGUIEditor::doesZoomFitToScreen(float zf, float &correctedZf)
     return true;
 #endif
 
-    auto screenDim = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->totalArea;
+    auto screenDim =
+        SST_JUCE_DISPLAY_TOTAL_AREA(juce::Desktop::getInstance().getDisplays().getPrimaryDisplay());
 
     float baseW = getWindowSizeX();
     float baseH = getWindowSizeY();
@@ -3929,7 +3930,8 @@ int SurgeGUIEditor::findLargestFittingZoomBetween(
         return 1;
 
     int result = zoomHigh;
-    auto screenDim = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->totalArea;
+    auto screenDim =
+        SST_JUCE_DISPLAY_TOTAL_AREA(juce::Desktop::getInstance().getDisplays().getPrimaryDisplay());
     float sx = screenDim.getWidth() * percentageOfScreenAvailable / 100.0;
     float sy = screenDim.getHeight() * percentageOfScreenAvailable / 100.0;
 
