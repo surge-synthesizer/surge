@@ -299,12 +299,15 @@ bool Wavetable::BuildWT(void *wdata, wt_header &wh, bool AppendSilence)
         }
     }
 
+    // the blob need not be aligned for its sample type
+    const auto *wbytes = static_cast<const char *>(wdata);
+
     if (this->flags & wtf_int16)
     {
         for (int j = 0; j < wdata_tables; j++)
         {
             mech::endian_copyblock16LE(&this->TableI16WeakPointers[0][j][FIRoffsetI16],
-                                       &((short *)wdata)[this->size * j], this->size);
+                                       wbytes + sizeof(int16_t) * this->size * j, this->size);
             if (this->flags & wtf_int16_is_16)
             {
                 i162float_block(&this->TableI16WeakPointers[0][j][FIRoffsetI16],
@@ -321,8 +324,8 @@ bool Wavetable::BuildWT(void *wdata, wt_header &wh, bool AppendSilence)
     {
         for (int j = 0; j < wdata_tables; j++)
         {
-            mech::endian_copyblock32LE((int32_t *)this->TableF32WeakPointers[0][j],
-                                       &((int32_t *)wdata)[this->size * j], this->size);
+            mech::endian_copyblock32LE(this->TableF32WeakPointers[0][j],
+                                       wbytes + sizeof(int32_t) * this->size * j, this->size);
             float2i15_block(this->TableF32WeakPointers[0][j],
                             &this->TableI16WeakPointers[0][j][FIRoffsetI16], this->size);
         }
