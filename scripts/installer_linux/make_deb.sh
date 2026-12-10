@@ -7,8 +7,9 @@ VERSION=$4
 
 
 # releases are X.Y.Z; nightlies sort above the newest release tag and below the next release
-TAG_PREFIX=release_xt_
-if [[ ${VERSION} =~ ^(${TAG_PREFIX})?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+# release_xt_ tags are 1.3.4 and earlier
+TAG_PREFIX="(release_xt_|v)"
+if [[ ${VERSION} =~ ^${TAG_PREFIX}?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
     DEB_VERSION=${BASH_REMATCH[2]}
 else
     BASE=${DEB_BASE_VERSION:-0.0.0}
@@ -16,8 +17,8 @@ else
         echo "ERROR: DEB_BASE_VERSION '${BASE}' is not X.Y.Z"
         exit 1
     fi
-    LAST_REL=$(git -C "${SOURCEDIR}" tag --list "${TAG_PREFIX}*" \
-        | sed -nE "s/^${TAG_PREFIX}([0-9]+\.[0-9]+\.[0-9]+)$/\1/p" | sort -V | tail -n 1)
+    LAST_REL=$(git -C "${SOURCEDIR}" tag --list "release_xt_*" "v*" \
+        | sed -nE "s/^${TAG_PREFIX}([0-9]+\.[0-9]+\.[0-9]+)$/\2/p" | sort -V | tail -n 1)
     COUNT=$(git -C "${SOURCEDIR}" rev-list --count HEAD || echo 0)
     DATE=$(TZ=UTC git -C "${SOURCEDIR}" log -1 --format=%cd --date=format-local:%Y%m%d || date -u +%Y%m%d)
     HASH=$(git -C "${SOURCEDIR}" rev-parse --short HEAD || echo nohash)
