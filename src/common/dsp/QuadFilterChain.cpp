@@ -447,8 +447,11 @@ FBQFPtr GetFBQPointer(int config, bool A, bool WS, bool B)
         return GetFBQPointer2<fc_stereo>(A, WS, B);
     case fc_wide:
         return GetFBQPointer2<fc_wide>(A, WS, B);
+    default:
+        [[unlikely]] break;
     }
-    return 0;
+    // callers invoke the result unchecked
+    return GetFBQPointer2<fc_serial1>(A, WS, B);
 }
 
 void InitQuadFilterChainStateToZero(QuadFilterChainState *Q)

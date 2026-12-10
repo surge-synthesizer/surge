@@ -70,6 +70,10 @@ template <typename T, size_t preAlloc, size_t growBy, size_t capacity = 16384> s
 
     template <typename... Args> void setupPoolToSize(size_t upTo, Args &&...args)
     {
+        if (upTo > capacity) [[unlikely]]
+        {
+            upTo = capacity;
+        }
         while (position < upTo)
         {
             pool[position] = new T(std::forward<Args>(args)...);

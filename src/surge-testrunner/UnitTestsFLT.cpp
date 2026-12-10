@@ -30,8 +30,21 @@
 #include "catch2/catch_amalgamated.hpp"
 
 #include "UnitTestUtilities.h"
+#include "dsp/QuadFilterChain.h"
 
 using namespace Surge::Test;
+
+TEST_CASE("Every Filter Configuration Has A Processing Routine", "[flt]")
+{
+    for (int c : {-1, 0, (int)n_filter_configs - 1, (int)n_filter_configs, 1000})
+    {
+        INFO("config " << c);
+        for (int m = 0; m < 8; ++m)
+        {
+            REQUIRE(GetFBQPointer(c, m & 1, m & 2, m & 4) != nullptr);
+        }
+    }
+}
 
 // These first two are mostly useful targets for valgrind runs
 TEST_CASE("Run Every Filter", "[flt]")
