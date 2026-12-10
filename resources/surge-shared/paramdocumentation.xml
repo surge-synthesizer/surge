@@ -37,6 +37,7 @@
   <special id="level-meter" help_url="#level-meter"/>
   <special id="oscilloscope" help_url="#oscilloscope"/>
   <special id="opensound-settings" help_url="#osc-settings"/>
+  <special id="workflow" help_url="#workflow"/>
 
   <!-- Params for CG 0 -->
   <param id="filter.balance" help_url="#filter-controls"/>
