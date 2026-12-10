@@ -391,6 +391,69 @@ TEST_CASE("Convolution Fades When The IR Is Switched Or Removed", "[fx]")
     REQUIRE(rig.maxJump < 0.15f * rig.peak);
 }
 
+TEST_CASE("Convolution Handles An IR Change Followed By A Rebuild Parameter Change", "[fx]")
+{
+    const auto newIR = ConvolutionRig::noiseIR(99);
+    auto changeReverse = [](ConvolutionRig &r) {
+        auto &reverse = r.param(ConvolutionEffect::convolution_reverse);
+        reverse.deactivated = false;
+        reverse.val.f = 0.25f;
+    };
+
+    for (bool inCooldown : {false, true})
+    {
+        for (int gapBlocks : {0, 1})
+        {
+            DYNAMIC_SECTION((inCooldown ? "Inside" : "Outside")
+                            << " the cooldown, reverse changed " << gapBlocks << " blocks later")
+            {
+                // The reference has the end state from the start
+                ConvolutionRig rig, reference;
+                reference.queueIR(newIR);
+                changeReverse(reference);
+
+                int64_t b = 0;
+                auto run = [&](int blocks) {
+                    for (int i = 0; i < blocks; ++i, ++b)
+                    {
+                        rig.processBlock(b);
+                        reference.processBlock(b);
+                    }
+                };
+
+                run(blocksPerSecond);
+                rig.maxJump = rig.peak = 0.f;
+
+                if (inCooldown)
+                {
+                    // Another IR first: ~36 ms is past its fade but well within its cooldown
+                    rig.queueIR(ConvolutionRig::noiseIR(7));
+                    run(50);
+                }
+
+                rig.queueIR(newIR);
+                run(gapBlocks);
+                changeReverse(rig);
+                run(2 * blocksPerSecond);
+
+                INFO("peak " << rig.peak << " largest jump " << rig.maxJump);
+                REQUIRE(rig.effect()->initialized);
+                REQUIRE(rig.maxJump < 0.15f * rig.peak);
+
+                float maxDiff = 0.f;
+                for (int i = 0; i < blocksPerSecond / 4; ++i, ++b)
+                {
+                    rig.processBlock(b);
+                    reference.processBlock(b);
+                    for (int s = 0; s < BLOCK_SIZE; ++s)
+                        maxDiff = std::max(maxDiff, std::fabs(rig.L[s] - reference.L[s]));
+                }
+                REQUIRE(maxDiff < 1e-4f);
+            }
+        }
+    }
+}
+
 TEST_CASE("Convolution Marks The Parameters That Rebuild The IR As Expensive", "[fx]")
 {
     auto surge = Surge::Headless::createSurge(44100);
