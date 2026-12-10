@@ -4905,16 +4905,19 @@ void SurgePatch::msegFromXMLElement(MSEGStorage *ms, TiXmlElement *p, bool resto
     ms->n_activeSegments = 0;
     if (p->QueryIntAttribute("activeSegments", &v) == TIXML_SUCCESS)
         ms->n_activeSegments = v;
-    if (p->QueryIntAttribute("endpointMode", &v) == TIXML_SUCCESS)
+    if (p->QueryIntAttribute("endpointMode", &v) == TIXML_SUCCESS &&
+        within_range(MSEGStorage::LOCKED, v, MSEGStorage::FREE))
         ms->endpointMode = (MSEGStorage::EndpointMode)v;
     else
         ms->endpointMode = MSEGStorage::EndpointMode::FREE;
-    if (p->QueryIntAttribute("editMode", &v) == TIXML_SUCCESS)
+    if (p->QueryIntAttribute("editMode", &v) == TIXML_SUCCESS &&
+        within_range(MSEGStorage::ENVELOPE, v, MSEGStorage::LFO))
         ms->editMode = (MSEGStorage::EditMode)v;
     else
         ms->editMode = MSEGStorage::ENVELOPE;
 
-    if (p->QueryIntAttribute("loopMode", &v) == TIXML_SUCCESS)
+    if (p->QueryIntAttribute("loopMode", &v) == TIXML_SUCCESS &&
+        within_range(MSEGStorage::ONESHOT, v, MSEGStorage::GATED_LOOP))
         ms->loopMode = (MSEGStorage::LoopMode)v;
     else
         ms->loopMode = MSEGStorage::LoopMode::LOOP;
@@ -4972,11 +4975,11 @@ void SurgePatch::msegFromXMLElement(MSEGStorage *ms, TiXmlElement *p, bool resto
         ms->axisWidth = -1;
 
     auto segs = TINYXML_SAFE_TO_ELEMENT(p->FirstChild("segments"));
+    int idx = 0;
     if (segs)
     {
         auto seg = TINYXML_SAFE_TO_ELEMENT(segs->FirstChild("segment"));
-        int idx = 0;
-        while (seg)
+        while (seg && idx < max_msegs)
         {
             double d;
 #define MSGF(x)                                                                                    \
@@ -4988,8 +4991,9 @@ void SurgePatch::msegFromXMLElement(MSEGStorage *ms, TiXmlElement *p, bool resto
             MSGF(cpv);
             MSGF(nv1);
 
-            int t = 0;
-            if (seg->QueryIntAttribute("type", &v) == TIXML_SUCCESS)
+            int t = MSEGStorage::segment::LINEAR;
+            if (seg->QueryIntAttribute("type", &v) == TIXML_SUCCESS &&
+                within_range(MSEGStorage::segment::LINEAR, v, MSEGStorage::segment::RATCHET_8))
                 t = v;
             ms->segments[idx].type = (MSEGStorage::segment::Type)t;
 
@@ -5022,6 +5026,13 @@ void SurgePatch::msegFromXMLElement(MSEGStorage *ms, TiXmlElement *p, bool resto
             std::cout << "BAD RESTORE " << _D(idx) << _D(ms->n_activeSegments) << std::endl;
         }
     }
+
+    // the count can only cover segments we actually read
+    if (ms->n_activeSegments < 0 || ms->n_activeSegments > idx)
+    {
+        ms->n_activeSegments = idx;
+    }
+
     // Rebuild cache
     Surge::MSEG::rebuildCache(ms);
 }

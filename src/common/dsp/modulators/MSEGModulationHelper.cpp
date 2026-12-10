@@ -21,6 +21,7 @@
  */
 
 #include "MSEGModulationHelper.h"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include "DebugHelpers.h"
@@ -547,6 +548,12 @@ void freehandRDP(std::span<const std::pair<float, float>> samples, float epsilon
 
 void rebuildCache(MSEGStorage *ms)
 {
+    // lua and the editor write this too
+    if (ms->n_activeSegments < 0 || ms->n_activeSegments > max_msegs) [[unlikely]]
+    {
+        ms->n_activeSegments = std::clamp(ms->n_activeSegments, 0, max_msegs);
+    }
+
     forceToConstrainedNormalForm(ms);
 
     if (ms->loop_start != MSEGStorage::kLoopPointUnset && ms->loop_start > ms->n_activeSegments)

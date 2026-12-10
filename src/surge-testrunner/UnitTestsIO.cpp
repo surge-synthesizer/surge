@@ -657,6 +657,123 @@ TEST_CASE("Patches carrying out of range values load safely", "[io]")
     }
 }
 
+namespace
+{
+const std::string firstMsegTag{"<mseg scene=\"0\" i=\"0\""};
+
+std::string withMsegAttribute(std::string xml, const std::string &name, const std::string &value)
+{
+    auto tag = xml.find(firstMsegTag);
+    REQUIRE(tag != std::string::npos);
+    auto key = " " + name + "=\"";
+    auto at = xml.find(key, tag);
+    REQUIRE(at != std::string::npos);
+    REQUIRE(at < xml.find('>', tag));
+    auto start = at + key.size();
+    xml.replace(start, xml.find('"', start) - start, value);
+    return xml;
+}
+
+std::string withMsegSegments(std::string xml, const std::string &segments)
+{
+    const std::string open{"<segments>"};
+    auto tag = xml.find(firstMsegTag);
+    REQUIRE(tag != std::string::npos);
+    auto from = xml.find(open, tag);
+    auto to = xml.find("</segments>", tag);
+    REQUIRE(from != std::string::npos);
+    REQUIRE(to != std::string::npos);
+    from += open.size();
+    xml.replace(from, to - from, segments);
+    return xml;
+}
+
+std::string msegSegment(int type)
+{
+    return "<segment duration=\"0.1\" v0=\"0.5\" nv1=\"0\" cpduration=\"0.5\" cpv=\"0\" type=\"" +
+           std::to_string(type) + "\" />";
+}
+} // namespace
+
+TEST_CASE("Patches carrying malformed MSEGs load safely", "[io]")
+{
+    auto src = Surge::Headless::createSurge(44100);
+    auto dst = Surge::Headless::createSurge(44100);
+    REQUIRE(src);
+    REQUIRE(dst);
+
+    auto &sp = src->storage.getPatch();
+    sp.scene[0].lfo[0].shape.val.i = lt_mseg;
+    // routed so playing a note runs the MSEG
+    REQUIRE(src->setModDepth01(sp.scene[0].osc[0].pitch.id, ms_lfo1, 0, 0, 0.1));
+    auto xml = patchXmlOf(src.get());
+    auto &dm = dst->storage.getPatch().msegs[0][0];
+    const auto linear = (int)MSEGStorage::segment::LINEAR;
+
+    SECTION("more segments than an MSEG holds")
+    {
+        std::string segs;
+        for (int i = 0; i < max_msegs + 44; ++i)
+        {
+            segs += msegSegment(linear);
+        }
+        auto bad = withMsegAttribute(withMsegSegments(xml, segs), "activeSegments",
+                                     std::to_string(max_msegs + 44));
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == max_msegs);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a segment count beyond the segments present")
+    {
+        auto bad =
+            withMsegAttribute(withMsegSegments(xml, msegSegment(linear) + msegSegment(linear)),
+                              "activeSegments", "100000");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == 2);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a negative segment count")
+    {
+        auto bad =
+            withMsegAttribute(withMsegSegments(xml, msegSegment(linear) + msegSegment(linear)),
+                              "activeSegments", "-5");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == 2);
+        playAndRun(dst.get());
+    }
+
+    SECTION("segment and mode values outside their enums")
+    {
+        auto bad = withMsegSegments(xml, msegSegment(99) + msegSegment(-3));
+        bad = withMsegAttribute(bad, "activeSegments", "2");
+        bad = withMsegAttribute(bad, "endpointMode", "0");
+        bad = withMsegAttribute(bad, "editMode", "5");
+        bad = withMsegAttribute(bad, "loopMode", "7");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == 2);
+        for (int i = 0; i < 2; ++i)
+        {
+            auto t = (int)dm.segments[i].type;
+            REQUIRE(t >= (int)MSEGStorage::segment::LINEAR);
+            REQUIRE(t <= (int)MSEGStorage::segment::RATCHET_8);
+        }
+        auto ep = (int)dm.endpointMode;
+        REQUIRE((ep == MSEGStorage::LOCKED || ep == MSEGStorage::FREE));
+        auto em = (int)dm.editMode;
+        REQUIRE((em == MSEGStorage::ENVELOPE || em == MSEGStorage::LFO));
+        auto lm = (int)dm.loopMode;
+        REQUIRE(lm >= (int)MSEGStorage::ONESHOT);
+        REQUIRE(lm <= (int)MSEGStorage::GATED_LOOP);
+        playAndRun(dst.get());
+    }
+}
+
 TEST_CASE("All Factory Wavetables Are Loadable", "[io]")
 {
     auto surge = Surge::Headless::createSurge(44100, true);
