@@ -1450,7 +1450,8 @@ int SurgefxAudioProcessorEditor::findLargestFittingZoomBetween(int zoomLow, int 
 {
     // Here is a very crude implementation
     int result = zoomHigh;
-    auto screenDim = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->totalArea;
+    auto screenDim =
+        SST_JUCE_DISPLAY_TOTAL_AREA(juce::Desktop::getInstance().getDisplays().getPrimaryDisplay());
     float sx = screenDim.getWidth() * percentageOfScreenAvailable / 100.0;
     float sy = screenDim.getHeight() * percentageOfScreenAvailable / 100.0;
 

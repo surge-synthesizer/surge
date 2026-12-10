@@ -42,6 +42,17 @@
 #define SST_STRING_WIDTH_FLOAT(a, b) a.getStringWidthFloat(b)
 #endif
 
+// 8.0.13 deprecates the integer display areas for float logical bounds
+#if JUCE_VERSION >= 0x08000D
+#define SST_JUCE_DISPLAY_TOTAL_AREA(d) (d)->logicalBounds.toNearestInt()
+#define SST_JUCE_DISPLAY_USER_AREA(d) (d)->userBounds.toNearestInt()
+#define SST_JUCE_DISPLAY_POINT(p) (p).toFloat()
+#else
+#define SST_JUCE_DISPLAY_TOTAL_AREA(d) (d)->totalArea
+#define SST_JUCE_DISPLAY_USER_AREA(d) (d)->userArea
+#define SST_JUCE_DISPLAY_POINT(p) (p)
+#endif
+
 // Both of these are ours, so only the JUCE 8 fork has them. With no menu query the VKB cannot
 // tell a menu from any other modal, so #5480 stands on JUCE 7.
 #if JUCE_VERSION >= 0x080000
