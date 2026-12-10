@@ -483,6 +483,8 @@ class Parameter
     char *get_storage_value(char *) const;
     void set_storage_value(int i);
     void set_storage_value(float f);
+    // a stream can carry any value, but the engine indexes tables and pools with them
+    void sanitizeStreamedValue();
     float get_extended(float f) const;
     float get_value_f01() const;
     float normalized_to_value(float value) const;

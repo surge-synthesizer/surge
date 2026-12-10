@@ -1619,3 +1619,68 @@ TEST_CASE("Dual Delay Line Modes", "[fx]")
         REQUIRE(idx < 0.2 * DelayLineModeProbe::sampleRate - 1000);
     }
 }
+
+// surge xt effects restores a session through the same check a patch gets
+TEST_CASE("Effect values restored from a session are bounded", "[fx][io]")
+{
+    SECTION("an effect type outside the effects")
+    {
+        auto surge = Surge::Headless::createSurge(48000);
+        REQUIRE(surge);
+        auto &type = surge->storage.getPatch().fx[0].type;
+
+        for (int t : {9999, (int)n_fx_types, -5})
+        {
+            INFO("type " << t);
+            type.val.i = t;
+            type.sanitizeStreamedValue();
+            REQUIRE(type.val.i >= 0);
+            REQUIRE(type.val.i < n_fx_types);
+        }
+    }
+
+    for (int t = fxt_off + 1; t < n_fx_types; ++t)
+    {
+        DYNAMIC_SECTION("values outside the parameters of FX " << t << " " << fx_type_names[t])
+        {
+            auto surge = Surge::Headless::createSurge(48000);
+            REQUIRE(surge);
+            Surge::Test::setFX(surge, 0, (fx_type)t);
+
+            for (auto &p : surge->storage.getPatch().fx[0].p)
+            {
+                if (p.ctrltype == ct_none)
+                {
+                    continue;
+                }
+
+                INFO(p.get_storage_name());
+                switch (p.valtype)
+                {
+                case vt_int:
+                    p.val.i = std::numeric_limits<int>::max();
+                    p.sanitizeStreamedValue();
+                    REQUIRE(p.val.i == p.val_max.i);
+                    p.val.i = std::numeric_limits<int>::min();
+                    p.sanitizeStreamedValue();
+                    REQUIRE(p.val.i == p.val_min.i);
+                    break;
+                case vt_bool:
+                {
+                    unsigned char raw = 254;
+                    memcpy(&p.val.b, &raw, 1);
+                    p.sanitizeStreamedValue();
+                    memcpy(&raw, &p.val.b, 1);
+                    REQUIRE(raw == 1);
+                    break;
+                }
+                case vt_float:
+                    p.val.f = std::numeric_limits<float>::quiet_NaN();
+                    p.sanitizeStreamedValue();
+                    REQUIRE(p.val.f == p.val_default.f);
+                    break;
+                }
+            }
+        }
+    }
+}

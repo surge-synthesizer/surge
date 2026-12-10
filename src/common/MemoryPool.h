@@ -60,7 +60,7 @@ template <typename T, size_t preAlloc, size_t growBy, size_t capacity = 16384> s
     {
         // In an ideal world, this grow would be off thread.
         // For XT 1 leave it here and have a reasonable prealloc
-        assert(position < (growBy + capacity));
+        assert(position + growBy <= capacity);
         for (size_t i = 0; i < growBy; ++i)
         {
             pool[position] = new T(std::forward<Args>(args)...);
