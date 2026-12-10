@@ -310,7 +310,8 @@ elseif(WIN32)
     WINDOWS=1
     WIN32
     _USE_MATH_DEFINES
-    _WIN32_WINNT=0x0602
+    # juce 8 uses windows 10 apis like GetDpiForWindow
+    _WIN32_WINNT=0x0A00
     _USRDLL
     VA_SUBTRACTIVE_EXPORTS
     USE_LIBPNG
