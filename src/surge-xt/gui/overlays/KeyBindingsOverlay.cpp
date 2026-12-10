@@ -349,7 +349,7 @@ void KeyBindingsOverlay::createVKBLayoutMenu()
 {
     auto menu = juce::PopupMenu();
     auto storage = editor->getStorage();
-    auto msurl = storage ? editor->helpURLForSpecial(storage, "virtual-keyboard") : std::string();
+    auto msurl = storage ? editor->helpURLForSpecial(storage, "workflow") : std::string();
     auto hurl = SurgeGUIEditor::fullyResolvedHelpURL(msurl);
 
     auto tcomp =
