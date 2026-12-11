@@ -7,13 +7,13 @@ Likewise JACK is only mandatory if you want to build the standalone version of S
 
 ## Binary Installers
 
-Surge Synth Team makes Linux .deb and .rpm files available for the Surge XT distribution at https://surge-synthesizer.github.io.
+Surge Synth Team makes Linux .deb and .rpm files available for the Surge XT distribution [here](https://surge-synth-team.org/surge-xt/downloads/).
 These are built on a Ubuntu 18.04 VM in our pipeline from source, packaged as .deb and .rpm files using the `surge-xt-distribution` target (`src/cmake/lib.cmake`) and made available as binaries.
 You can download the .deb file for example and install it with `dpkg` as you would any other binary distribution.
 
 ## Platforms
 
-Surge XT is buildable from source on a wide variety of platforms. If you would like to build a version consistent with a release, each of our release points are available 
+Surge XT is buildable from source on a wide variety of platforms. If you would like to build a version consistent with a release, each of our release points are available
 in a `release/version` branch (for instance `release/1.6.1.1`) in our GitHub repository; and the nightly .deb is built from the head of main on each push to main.
 
 ## Packages and Ports
@@ -43,7 +43,7 @@ Pin-Priority: 1001
 ```
 2. Save it and do `sudo apt update && sudo apt upgrade`
 3. Surge 1.9 will pin over KX
-  
+
 - **Please note:** *For **Surge XT** pinning is currently not necessary!*
 
 ## Surge XT on FreeBSD

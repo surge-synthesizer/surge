@@ -7,7 +7,7 @@ assets now have a parent level directory.
 
 Most importantly, you can read the Surge manual at:
 
-https://surge-synthesizer.github.io/
+https://surge-synth-team.org/surge-xt/manual/
 
 but if you want to import patches, drag them into the Patches
 directory, and so on.

@@ -1722,7 +1722,7 @@ juce::PopupMenu SurgeGUIEditor::makeSkinMenu(const juce::Point<int> &where)
                         [this]() { showHTML(skinInspectorHtml()); });
 
     skinSubMenu.addItem(Surge::GUI::toOSCase("Skin Development Guide..."), []() {
-        juce::URL("https://surge-synthesizer.github.io/skin-manual/").launchInDefaultBrowser();
+        juce::URL(fmt::format("{}skins/authoring/", stringWebsite)).launchInDefaultBrowser();
     });
 
     return skinSubMenu;
@@ -1958,7 +1958,7 @@ juce::PopupMenu SurgeGUIEditor::makeOSCMenu(const juce::Point<int> &where)
     oscSubMenu.addSeparator();
 
     oscSubMenu.addItem(Surge::GUI::toOSCase("Download TouchOSC Template..."), []() {
-        juce::URL(fmt::format("{}touchosc", stringWebsite)).launchInDefaultBrowser();
+        juce::URL(fmt::format("{}touchosc/", stringWebsite)).launchInDefaultBrowser();
     });
 
     return oscSubMenu;
@@ -2107,7 +2107,7 @@ void SurgeGUIEditor::showSettingsMenu(const juce::Point<int> &where,
     settingsMenu.addSeparator();
 
     settingsMenu.addItem(Surge::GUI::toOSCase("Reach the Developers..."), []() {
-        juce::URL(fmt::format("{}feedback", stringWebsite)).launchInDefaultBrowser();
+        juce::URL(fmt::format("{}contact/", stringTeamWebsite)).launchInDefaultBrowser();
     });
 
     settingsMenu.addItem(Surge::GUI::toOSCase("Read the Code..."),
@@ -2120,7 +2120,7 @@ void SurgeGUIEditor::showSettingsMenu(const juce::Point<int> &where,
     });
 
     settingsMenu.addItem(Surge::GUI::toOSCase("Skin Library..."), []() {
-        juce::URL(fmt::format("{}skin-library", stringWebsite)).launchInDefaultBrowser();
+        juce::URL(fmt::format("{}skins/", stringWebsite)).launchInDefaultBrowser();
     });
 
     Surge::GUI::addMenuItemWithShortcut(
