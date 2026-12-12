@@ -553,10 +553,9 @@ void OverlayWrapper::doTearOut(const juce::Point<int> &showAt)
             pt = Surge::Storage::getUserDefaultValue(storage, std::get<1>(canTearOutData), pt);
         }
 
-        auto dt = juce::Desktop::getInstance()
-                      .getDisplays()
-                      .getDisplayForPoint(editor->frame->getBounds().getTopLeft())
-                      ->userArea;
+        auto dt = SST_JUCE_DISPLAY_USER_AREA(
+            juce::Desktop::getInstance().getDisplays().getDisplayForPoint(
+                SST_JUCE_DISPLAY_POINT(editor->frame->getBounds().getTopLeft())));
         auto dtp = juce::Point<int>((dt.getWidth() - w) / 2, (dt.getHeight() - h) / 2);
 
         if (pt.first > 0 && pt.second > 0 && pt.first < dt.getWidth() - w / 2 &&

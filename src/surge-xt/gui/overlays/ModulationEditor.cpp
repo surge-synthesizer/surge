@@ -407,6 +407,7 @@ struct ModulationListContents : public juce::Component, public Surge::GUI::SkinC
                     me->synth->clearModulation(datum.destination_id + datum.idBase,
                                                (modsources)datum.source_id, datum.source_scene,
                                                datum.source_index, false);
+                    me->synth->storage.markHostStateChanged();
                     // The rebuild may delete this so defer
                     auto c = contents;
                     juce::Timer::callAfterDelay(1, [c, me]() {
@@ -444,6 +445,7 @@ struct ModulationListContents : public juce::Component, public Surge::GUI::SkinC
                     me->synth->muteModulation(datum.destination_id + datum.idBase,
                                               (modsources)datum.source_id, datum.source_scene,
                                               datum.source_index, !muted);
+                    me->synth->storage.markHostStateChanged();
                     muted = !muted;
                     contents->rebuildFrom(me->synth);
                 },
@@ -760,6 +762,7 @@ struct ModulationListContents : public juce::Component, public Surge::GUI::SkinC
                 synth->setModDepth01(datum.destination_id + datum.idBase,
                                      (modsources)datum.source_id, datum.source_scene,
                                      datum.source_index, nm01);
+                synth->storage.markHostStateChanged();
 
                 contents->populateDatum(datum, synth);
                 resetValuesFromDatum();
@@ -1719,6 +1722,7 @@ void ModulationSideControls::doAdd()
     editor->ed->pushModulationToUndoRedo(dest_id, add_ms, add_ms_sc, add_ms_idx,
                                          Surge::GUI::UndoManager::UNDO);
     synth->setModDepth01(dest_id, add_ms, add_ms_sc, add_ms_idx, 0.01);
+    synth->storage.markHostStateChanged();
     addSourceW->setLabels({"Select Source"});
     addSourceW->setTitle("Add Modulation Source");
     addSourceW->setDescription("Add Modulation Source");

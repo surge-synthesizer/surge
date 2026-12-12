@@ -1696,6 +1696,48 @@ TEST_CASE("MIDI Learn", "[midi]")
     REQUIRE(pd == Approx(-7).margin(.1));
 }
 
+TEST_CASE("Only Non-Parameter Edits Mark Host State Changed", "[midi]") // #8643
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+
+    for (int i = 0; i < 5; ++i)
+        surge->process();
+
+    auto &pp = surge->storage.getPatch().scene[0].osc[0].pitch;
+    surge->storage.hostStateChanged = false;
+
+    SECTION("Automation, MIDI CC and macro values do not")
+    {
+        surge->midiSoftTakeover = false;
+        pp.midictrl = 50;
+        pp.midichan = -1;
+        surge->storage.controllers[0] = 51;
+        surge->storage.controllers_chan[0] = -1;
+
+        surge->setParameter01(surge->idForParameter(&pp), 0.7f, true);
+        surge->setMacroParameter01(1, 0.5f);
+        surge->channelController(0, 50, 100);
+        surge->channelController(0, 51, 100);
+
+        for (int i = 0; i < 300; ++i)
+            surge->process();
+
+        REQUIRE(pp.get_value_f01() == Approx(100.f / 127.f).margin(0.01));
+        REQUIRE_FALSE(surge->storage.hostStateChanged);
+    }
+
+    SECTION("Completing a MIDI learn does")
+    {
+        surge->learn_param_from_cc = pp.id;
+        surge->channelController(0, 52, 64);
+        surge->process();
+
+        REQUIRE(surge->learn_param_from_cc == -1);
+        REQUIRE(surge->storage.hostStateChanged);
+    }
+}
+
 TEST_CASE("Poly Chords Blow Through Limit", "[midi]")
 {
     INFO("See Issue #6221");
@@ -2441,5 +2483,57 @@ TEST_CASE("Held Notes Are Retriggered Across a Patch Change", "[midi]") // #8438
         step(surge);
 
         REQUIRE(gatedKeys(surge) == std::vector<int>{64});
+    }
+}
+
+TEST_CASE("Sustain Pedal Empties Every Scene's Hold Buffer", "[midi]")
+{
+    // A note released with the sustain pedal down goes into the hold buffer of every scene, so
+    // releasing the pedal has to empty all of them, whatever the scene mode. Otherwise the
+    // buffer of a scene that isn't playing grows with every held release, and playNote, which
+    // walks every scene's buffer while the pedal is down, gets slower the longer you play.
+    auto step = [](auto surge) {
+        for (int i = 0; i < 5; ++i)
+            surge->process();
+    };
+    auto playBars = [&](auto surge, int bars) {
+        for (int bar = 0; bar < bars; ++bar)
+        {
+            surge->channelController(0, 64, 127);
+            step(surge);
+            for (int k : {48, 52, 55, 60})
+            {
+                surge->playNote(0, k, 100, 0);
+                step(surge);
+                surge->releaseNote(0, k, 0);
+                step(surge);
+            }
+            surge->channelController(0, 64, 0);
+            step(surge);
+        }
+    };
+
+    for (int mode : {sm_single, sm_split, sm_dual})
+    {
+        for (int active : {0, 1})
+        {
+            DYNAMIC_SECTION("Scene mode " << mode << ", active scene " << active)
+            {
+                auto surge = Surge::Headless::createSurge(44100);
+                REQUIRE(surge);
+                surge->storage.getPatch().scenemode.val.i = mode;
+                surge->storage.getPatch().scene_active.val.i = active;
+                surge->storage.getPatch().scene[0].polymode.val.i = pm_poly;
+                surge->storage.getPatch().scene[1].polymode.val.i = pm_poly;
+
+                playBars(surge, 50);
+
+                REQUIRE(surge->holdbuffer[0].empty());
+                REQUIRE(surge->holdbuffer[1].empty());
+                for (int sc = 0; sc < n_scenes; ++sc)
+                    for (auto v : surge->voices[sc])
+                        REQUIRE(!v->state.gate);
+            }
+        }
     }
 }

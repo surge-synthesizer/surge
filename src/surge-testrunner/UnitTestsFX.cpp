@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <set>
 
 #include "HeadlessUtils.h"
 #include "Player.h"
@@ -34,6 +35,7 @@
 
 #include "UnitTestUtilities.h"
 #include "AudioInputEffect.h"
+#include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
 
@@ -118,6 +120,364 @@ TEST_CASE("Airwindows Loud", "[fx]")
             }
         }
     }
+}
+
+TEST_CASE("Convolution IR Swap Keeps The Effect And Its Modulation", "[fx]")
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+
+    // Long enough for an IR swap's fade out and back in
+    auto step = [&surge]() {
+        for (int i = 0; i < 100; ++i)
+            surge->process();
+    };
+
+    step();
+    Surge::Test::setFX(surge, 0, fxt_convolution);
+    step();
+
+    auto &fxs = surge->storage.getPatch().fx[0];
+    auto mixId = fxs.p[ConvolutionEffect::convolution_mix].id;
+
+    // Same hand-off as the UI: fill fxsync with the IR, then ask the synth to swap it in.
+    auto queueIR = [&](const std::string &name) {
+        auto &sync = surge->fxsync[0];
+        sync.user_data.clear();
+
+        if (!name.empty())
+        {
+            std::vector<float> ir(512, 0.f);
+            ir[0] = 1.f;
+            ir[100] = 0.5f;
+            sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string(name));
+            sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(44100.f));
+            sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(ir));
+        }
+
+        surge->fx_reload_user_data[0] = true;
+        surge->load_fx_needed = true;
+    };
+
+    queueIR("First");
+    step();
+    REQUIRE(fxs.by_key("irname").to_string() == "First");
+
+    REQUIRE(surge->setModDepth01(mixId, ms_slfo1, 0, 0, 0.3));
+    REQUIRE(surge->isActiveModulation(mixId, ms_slfo1, 0, 0));
+
+    auto *effectBefore = surge->fx[0].get();
+    surge->refresh_editor = false;
+
+    SECTION("Loading another IR")
+    {
+        queueIR("Second");
+        step();
+
+        REQUIRE(fxs.by_key("irname").to_string() == "Second");
+        REQUIRE(surge->isActiveModulation(mixId, ms_slfo1, 0, 0));
+        REQUIRE(surge->fx[0].get() == effectBefore);
+        REQUIRE(!surge->refresh_editor);
+        REQUIRE(dynamic_cast<ConvolutionEffect *>(surge->fx[0].get())->initialized);
+    }
+
+    SECTION("Removing the IR")
+    {
+        queueIR("");
+        step();
+
+        REQUIRE(!fxs.user_data.contains("irname"));
+        REQUIRE(surge->isActiveModulation(mixId, ms_slfo1, 0, 0));
+        REQUIRE(surge->fx[0].get() == effectBefore);
+        REQUIRE(!surge->refresh_editor);
+        REQUIRE(!dynamic_cast<ConvolutionEffect *>(surge->fx[0].get())->initialized);
+    }
+}
+
+TEST_CASE("Convolution Initializes With Short Impulse Responses", "[fx]")
+{
+    // Some bundled IRs are only ~150 samples, and Start trims them to as little as 10%
+    for (int len : {1, 17, 71, 72, 165, 460})
+    {
+        for (float start : {0.f, 0.5f, 0.9f})
+        {
+            DYNAMIC_SECTION("IR length " << len << " start " << start)
+            {
+                auto surge = Surge::Headless::createSurge(44100);
+                REQUIRE(surge);
+
+                for (int i = 0; i < 10; ++i)
+                    surge->process();
+                Surge::Test::setFX(surge, 0, fxt_convolution);
+
+                auto &sync = surge->fxsync[0];
+                std::vector<float> ir(len, 0.f);
+                ir[0] = 1.f;
+                sync.user_data.clear();
+                sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string("Short"));
+                sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(44100.f));
+                sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(ir));
+                surge->fx_reload_user_data[0] = true;
+                surge->load_fx_needed = true;
+
+                surge->storage.getPatch().fx[0].p[ConvolutionEffect::convolution_start].val.f =
+                    start;
+
+                for (int i = 0; i < 10; ++i)
+                    surge->process();
+
+                REQUIRE(dynamic_cast<ConvolutionEffect *>(surge->fx[0].get())->initialized);
+            }
+        }
+    }
+}
+
+namespace
+{
+// A convolution effect fed a sine directly, so clicks show up as jumps between samples.
+struct ConvolutionRig
+{
+    std::shared_ptr<SurgeSynthesizer> surge;
+    float prevL{0.f};
+    alignas(16) std::array<float, BLOCK_SIZE> L{};
+    alignas(16) std::array<float, BLOCK_SIZE> R{};
+
+    ConvolutionRig()
+    {
+        surge = Surge::Headless::createSurge(44100);
+        REQUIRE(surge);
+        for (int i = 0; i < 10; ++i)
+            surge->process();
+        Surge::Test::setFX(surge, 0, fxt_convolution);
+
+        queueIR(noiseIR(1234));
+        REQUIRE(effect()->initialized);
+    }
+
+    // A decaying noise tail, long enough that losing it is plainly audible
+    static std::vector<float> noiseIR(uint32_t seed)
+    {
+        std::vector<float> ir(4096);
+        for (std::size_t i = 0; i < ir.size(); ++i)
+        {
+            seed = seed * 1664525u + 1013904223u;
+            ir[i] = ((seed >> 8) / float(1 << 24) - 0.5f) * std::exp(-4.f * i / ir.size());
+        }
+        return ir;
+    }
+
+    // Applies the swap right away, as the synth would at the start of its next block. An empty
+    // IR removes it.
+    void queueIR(const std::vector<float> &ir)
+    {
+        auto &sync = surge->fxsync[0];
+        sync.user_data.clear();
+        if (!ir.empty())
+        {
+            sync.user_data.emplace("irname", ArbitraryBlockStorage::from_string("Noise"));
+            sync.user_data.emplace("samplerate", ArbitraryBlockStorage::from_float(44100.f));
+            sync.user_data.emplace("left", ArbitraryBlockStorage::from_floats(ir));
+        }
+        surge->fx_reload_user_data[0] = true;
+        surge->loadFx(false, false);
+    }
+
+    ConvolutionEffect *effect() { return dynamic_cast<ConvolutionEffect *>(surge->fx[0].get()); }
+    Parameter &param(int idx) { return surge->storage.getPatch().fx[0].p[idx]; }
+
+    float maxJump{0.f}, peak{0.f};
+
+    void processBlock(int64_t blockIndex)
+    {
+        for (int i = 0; i < BLOCK_SIZE; ++i)
+        {
+            auto t = (blockIndex * BLOCK_SIZE + i) / 44100.0;
+            L[i] = R[i] = 0.5f * std::sin(2.0 * 3.14159265358979 * 440.0 * t);
+        }
+        effect()->process(L.data(), R.data());
+        for (int i = 0; i < BLOCK_SIZE; ++i)
+        {
+            maxJump = std::max(maxJump, std::fabs(L[i] - prevL));
+            peak = std::max(peak, std::fabs(L[i]));
+            prevL = L[i];
+        }
+    }
+};
+
+constexpr int blocksPerSecond = 44100 / BLOCK_SIZE;
+} // namespace
+
+TEST_CASE("Convolution Rebuilds On Size And Start Changes Without Clicking", "[fx]")
+{
+    ConvolutionRig swept, reference;
+    int64_t b = 0;
+
+    // Let the reverb build up before measuring
+    for (; b < blocksPerSecond; ++b)
+    {
+        swept.processBlock(b);
+        reference.processBlock(b);
+    }
+    swept.maxJump = swept.peak = 0.f;
+
+    // Automation-style sweep: a new value every block, no edit gesture
+    const float finalStart = 0.4f;
+    reference.param(ConvolutionEffect::convolution_start).val.f = finalStart;
+
+    for (int i = 0; i < blocksPerSecond; ++i, ++b)
+    {
+        swept.param(ConvolutionEffect::convolution_start).val.f =
+            finalStart * (i + 1) / blocksPerSecond;
+        swept.processBlock(b);
+        reference.processBlock(b);
+    }
+
+    for (int i = 0; i < blocksPerSecond; ++i, ++b)
+    {
+        swept.processBlock(b);
+        reference.processBlock(b);
+    }
+
+    // A 440 Hz sine moves by at most ~6% of its peak between samples; a cut tail jumps much more
+    INFO("peak " << swept.peak << " largest jump " << swept.maxJump);
+    REQUIRE(swept.peak > 0.f);
+    REQUIRE(swept.maxJump < 0.15f * swept.peak);
+
+    // The final value has landed: once both have settled, the swept one sounds like one that
+    // was always set there.
+    float maxDiff = 0.f;
+    for (int i = 0; i < blocksPerSecond / 4; ++i, ++b)
+    {
+        swept.processBlock(b);
+        reference.processBlock(b);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            maxDiff = std::max(maxDiff, std::fabs(swept.L[s] - reference.L[s]));
+    }
+    REQUIRE(maxDiff < 1e-4f);
+}
+
+TEST_CASE("Convolution Fades When The IR Is Switched Or Removed", "[fx]")
+{
+    ConvolutionRig rig;
+    int64_t b = 0;
+
+    auto run = [&](int blocks) {
+        for (int i = 0; i < blocks; ++i, ++b)
+            rig.processBlock(b);
+    };
+
+    run(blocksPerSecond);
+    rig.maxJump = rig.peak = 0.f;
+
+    SECTION("Switching to another IR")
+    {
+        rig.queueIR(ConvolutionRig::noiseIR(99));
+        run(blocksPerSecond / 2);
+        REQUIRE(rig.effect()->initialized);
+    }
+
+    SECTION("Removing the IR, then loading one into the empty effect")
+    {
+        rig.queueIR({});
+        run(blocksPerSecond / 2);
+        REQUIRE(!rig.effect()->initialized);
+
+        rig.queueIR(ConvolutionRig::noiseIR(99));
+        run(blocksPerSecond / 2);
+        REQUIRE(rig.effect()->initialized);
+    }
+
+    INFO("peak " << rig.peak << " largest jump " << rig.maxJump);
+    REQUIRE(rig.maxJump < 0.15f * rig.peak);
+}
+
+TEST_CASE("Convolution Handles An IR Change Followed By A Rebuild Parameter Change", "[fx]")
+{
+    const auto newIR = ConvolutionRig::noiseIR(99);
+    auto changeReverse = [](ConvolutionRig &r) {
+        auto &reverse = r.param(ConvolutionEffect::convolution_reverse);
+        reverse.deactivated = false;
+        reverse.val.f = 0.25f;
+    };
+
+    for (bool inCooldown : {false, true})
+    {
+        for (int gapBlocks : {0, 1})
+        {
+            DYNAMIC_SECTION((inCooldown ? "Inside" : "Outside")
+                            << " the cooldown, reverse changed " << gapBlocks << " blocks later")
+            {
+                // The reference has the end state from the start
+                ConvolutionRig rig, reference;
+                reference.queueIR(newIR);
+                changeReverse(reference);
+
+                int64_t b = 0;
+                auto run = [&](int blocks) {
+                    for (int i = 0; i < blocks; ++i, ++b)
+                    {
+                        rig.processBlock(b);
+                        reference.processBlock(b);
+                    }
+                };
+
+                run(blocksPerSecond);
+                rig.maxJump = rig.peak = 0.f;
+
+                if (inCooldown)
+                {
+                    // Another IR first: ~36 ms is past its fade but well within its cooldown
+                    rig.queueIR(ConvolutionRig::noiseIR(7));
+                    run(50);
+                }
+
+                rig.queueIR(newIR);
+                run(gapBlocks);
+                changeReverse(rig);
+                run(2 * blocksPerSecond);
+
+                INFO("peak " << rig.peak << " largest jump " << rig.maxJump);
+                REQUIRE(rig.effect()->initialized);
+                REQUIRE(rig.maxJump < 0.15f * rig.peak);
+
+                float maxDiff = 0.f;
+                for (int i = 0; i < blocksPerSecond / 4; ++i, ++b)
+                {
+                    rig.processBlock(b);
+                    reference.processBlock(b);
+                    for (int s = 0; s < BLOCK_SIZE; ++s)
+                        maxDiff = std::max(maxDiff, std::fabs(rig.L[s] - reference.L[s]));
+                }
+                REQUIRE(maxDiff < 1e-4f);
+            }
+        }
+    }
+}
+
+TEST_CASE("Convolution Marks The Parameters That Rebuild The IR As Expensive", "[fx]")
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+    for (int i = 0; i < 10; ++i)
+        surge->process();
+
+    auto &fxs = surge->storage.getPatch().fx[0];
+    auto expensive = [&fxs]() {
+        std::set<int> res;
+        for (int i = 0; i < n_fx_params; ++i)
+            if (fxs.p[i].expensive_to_change)
+                res.insert(i);
+        return res;
+    };
+
+    Surge::Test::setFX(surge, 0, fxt_convolution);
+    REQUIRE(expensive() == std::set<int>{ConvolutionEffect::convolution_size,
+                                         ConvolutionEffect::convolution_start,
+                                         ConvolutionEffect::convolution_reverse});
+
+    // The slot's parameters are reused by the next effect, which mustn't inherit the flag
+    Surge::Test::setFX(surge, 0, fxt_delay);
+    REQUIRE(expensive().empty());
 }
 
 TEST_CASE("Move FX With Assigned Modulation", "[fx]")
@@ -1617,5 +1977,70 @@ TEST_CASE("Dual Delay Line Modes", "[fx]")
 
         INFO("Impulse returned at sample " << idx);
         REQUIRE(idx < 0.2 * DelayLineModeProbe::sampleRate - 1000);
+    }
+}
+
+// surge xt effects restores a session through the same check a patch gets
+TEST_CASE("Effect values restored from a session are bounded", "[fx][io]")
+{
+    SECTION("an effect type outside the effects")
+    {
+        auto surge = Surge::Headless::createSurge(48000);
+        REQUIRE(surge);
+        auto &type = surge->storage.getPatch().fx[0].type;
+
+        for (int t : {9999, (int)n_fx_types, -5})
+        {
+            INFO("type " << t);
+            type.val.i = t;
+            type.sanitizeStreamedValue();
+            REQUIRE(type.val.i >= 0);
+            REQUIRE(type.val.i < n_fx_types);
+        }
+    }
+
+    for (int t = fxt_off + 1; t < n_fx_types; ++t)
+    {
+        DYNAMIC_SECTION("values outside the parameters of FX " << t << " " << fx_type_names[t])
+        {
+            auto surge = Surge::Headless::createSurge(48000);
+            REQUIRE(surge);
+            Surge::Test::setFX(surge, 0, (fx_type)t);
+
+            for (auto &p : surge->storage.getPatch().fx[0].p)
+            {
+                if (p.ctrltype == ct_none)
+                {
+                    continue;
+                }
+
+                INFO(p.get_storage_name());
+                switch (p.valtype)
+                {
+                case vt_int:
+                    p.val.i = std::numeric_limits<int>::max();
+                    p.sanitizeStreamedValue();
+                    REQUIRE(p.val.i == p.val_max.i);
+                    p.val.i = std::numeric_limits<int>::min();
+                    p.sanitizeStreamedValue();
+                    REQUIRE(p.val.i == p.val_min.i);
+                    break;
+                case vt_bool:
+                {
+                    unsigned char raw = 254;
+                    memcpy(&p.val.b, &raw, 1);
+                    p.sanitizeStreamedValue();
+                    memcpy(&raw, &p.val.b, 1);
+                    REQUIRE(raw == 1);
+                    break;
+                }
+                case vt_float:
+                    p.val.f = std::numeric_limits<float>::quiet_NaN();
+                    p.sanitizeStreamedValue();
+                    REQUIRE(p.val.f == p.val_default.f);
+                    break;
+                }
+            }
+        }
     }
 }

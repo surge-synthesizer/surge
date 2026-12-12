@@ -3212,9 +3212,19 @@ void SurgeStorage::init_tables()
     cpu_falloff = exp(-2 * M_PI * (60.f * samplerate_inv));
 }
 
+// (int) of a non-finite value is undefined and these index tables with it
+static inline float finiteOrZero(float x)
+{
+    if (!std::isfinite(x)) [[unlikely]]
+    {
+        return 0.f;
+    }
+    return x;
+}
+
 float SurgeStorage::note_to_pitch(float x)
 {
-
+    x = finiteOrZero(x);
     if (tuningTableIs12TET())
     {
         return note_to_pitch_ignoring_tuning(x);
@@ -3231,6 +3241,7 @@ float SurgeStorage::note_to_pitch(float x)
 
 float SurgeStorage::note_to_pitch_inv(float x)
 {
+    x = finiteOrZero(x);
     if (tuningTableIs12TET())
     {
         return note_to_pitch_inv_ignoring_tuning(x);
@@ -3247,6 +3258,7 @@ float SurgeStorage::note_to_pitch_inv(float x)
 
 float SurgeStorage::note_to_pitch_ignoring_tuning(float x)
 {
+    x = finiteOrZero(x);
     x = limit_range(x + 256, 1.e-4f, tuning_table_size - (float)1.e-4);
     // x += 256;
     int e = (int)x;
@@ -3262,6 +3274,7 @@ float SurgeStorage::note_to_pitch_ignoring_tuning(float x)
 
 float SurgeStorage::note_to_pitch_inv_ignoring_tuning(float x)
 {
+    x = finiteOrZero(x);
     x = limit_range(x + 256, 0.f, tuning_table_size - (float)1.e-4);
     int e = (int)x;
     float a = x - (float)e;
@@ -3276,6 +3289,7 @@ float SurgeStorage::note_to_pitch_inv_ignoring_tuning(float x)
 
 void SurgeStorage::note_to_omega(float x, float &sinu, float &cosi)
 {
+    x = finiteOrZero(x);
     x = limit_range(x + 256, 0.f, tuning_table_size - (float)1.e-4);
     // x += 256;
     int e = (int)x;
@@ -3288,6 +3302,7 @@ void SurgeStorage::note_to_omega(float x, float &sinu, float &cosi)
 void SurgeStorage::note_to_omega_ignoring_tuning(float x, float &sinu, float &cosi,
                                                  float /*sampleRate*/)
 {
+    x = finiteOrZero(x);
     x = limit_range(x + 256, 0.f, tuning_table_size - (float)1.e-4);
     // x += 256;
     int e = (int)x;
@@ -3301,6 +3316,7 @@ void SurgeStorage::note_to_omega_ignoring_tuning(float x, float &sinu, float &co
 
 float SurgeStorage::db_to_linear(float x)
 {
+    x = finiteOrZero(x);
     x += 384;
     int e = (int)x;
     float a = x - (float)e;
@@ -3338,6 +3354,7 @@ float SurgeStorage::lookup_waveshape_warp(sst::waveshapers::WaveshaperType entry
 
 float SurgeStorage::envelope_rate_lpf(float x)
 {
+    x = finiteOrZero(x);
     x *= 16.f;
     x += 256.f;
     int e = (int)x;
@@ -3348,6 +3365,7 @@ float SurgeStorage::envelope_rate_lpf(float x)
 
 float SurgeStorage::envelope_rate_linear(float x)
 {
+    x = finiteOrZero(x);
     x *= 16.f;
     x += 256.f;
     int e = (int)x;
@@ -3358,6 +3376,7 @@ float SurgeStorage::envelope_rate_linear(float x)
 
 float SurgeStorage::envelope_rate_linear_nowrap(float x)
 {
+    x = finiteOrZero(x);
     x *= 16.f;
     x += 256.f;
     int e = limit_range((int)x, 0, 0x1ff - 1);

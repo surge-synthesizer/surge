@@ -61,6 +61,9 @@ class alignas(16) Effect
     // this is called after the loading state of an item that has changed
     virtual void updateAfterReload() {}
 
+    // Called on the audio thread after fxdata->user_data was replaced on the running effect
+    virtual void userDataChanged() { init(); }
+
     virtual const char *group_label(int id) { return 0; }
     virtual int group_label_ypos(int id) { return 0; }
 

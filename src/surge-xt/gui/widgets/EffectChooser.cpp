@@ -270,14 +270,14 @@ juce::Rectangle<int> EffectChooser::getEffectRectangle(int i)
 
 void EffectChooser::toggleSelectedDeactivation()
 {
-    storage->getPatch().isDirty = true;
+    storage->markPatchEdited();
     deactivatedBitmask ^= (1 << currentClicked);
     notifyValueChanged();
 }
 
 void EffectChooser::setEffectSlotDeactivation(int slotIdx, bool state)
 {
-    storage->getPatch().isDirty = true;
+    storage->markPatchEdited();
     deactivatedBitmask ^= (-(int)state ^ deactivatedBitmask) & (1UL << slotIdx);
     notifyValueChanged();
 }

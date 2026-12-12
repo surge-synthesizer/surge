@@ -328,6 +328,18 @@ struct UndoManagerImpl
             auto pb = std::get_if<UndoMacro>(&b);
             return (pa->macro == pb->macro);
         }
+        // Holding an arrow key on a wavetable or IR selector jogs at the key repeat rate,
+        // which should be one undo step back to where the hold started, not one per step
+        if (auto pa = std::get_if<UndoWavetable>(&a))
+        {
+            auto pb = std::get_if<UndoWavetable>(&b);
+            return (pa->oscNum == pb->oscNum) && (pa->scene == pb->scene);
+        }
+        if (auto pa = std::get_if<UndoFX>(&a))
+        {
+            auto pb = std::get_if<UndoFX>(&b);
+            return (pa->fxslot == pb->fxslot);
+        }
         if (auto pa = std::get_if<UndoTuning>(&a))
         {
             // We've already checked B is a tuning. If we have simultaneous tuning actions
@@ -1362,8 +1374,18 @@ struct UndoManagerImpl
         return false;
     }
 
-    bool undo() { return undoRedoImpl(UndoManager::UNDO); }
-    bool redo() { return undoRedoImpl(UndoManager::REDO); }
+    bool undo() { return undoRedoAndNotifyHost(UndoManager::UNDO); }
+    bool redo() { return undoRedoAndNotifyHost(UndoManager::REDO); }
+
+    bool undoRedoAndNotifyHost(UndoManager::Target which)
+    {
+        auto applied = undoRedoImpl(which);
+
+        if (applied)
+            synth->storage.markHostStateChanged();
+
+        return applied;
+    }
 
     void dumpStack()
     {

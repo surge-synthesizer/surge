@@ -64,11 +64,12 @@ struct Build
 #define stringProductName "Surge XT"
 #define stringOrganization "https://github.com/surge-synthesizer/"
 #define stringRepository "https://github.com/surge-synthesizer/surge/"
-#define stringWebsite "https://surge-synthesizer.github.io/"
-#define stringManual "https://surge-synthesizer.github.io/manual-xt/"
+#define stringTeamWebsite "https://surge-synth-team.org/"
+#define stringWebsite "https://surge-synth-team.org/surge-xt/"
+#define stringManual "https://surge-synth-team.org/surge-xt/manual/"
 #define stringFileDescription "Surge XT - Hybrid Synthesizer"
 #define stringCompanyName "Surge Synth Team\0"
-#define stringLegalCopyright "© 2004-2024 Various Authors"
+#define stringLegalCopyright "© 2004-2027 Various Authors"
 #define stringLegalTrademarks "VST is a trademark of Steinberg Media Technologies GmbH"
 
 #endif //__version__

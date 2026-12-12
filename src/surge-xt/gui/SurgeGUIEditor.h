@@ -58,6 +58,7 @@
 #include <bitset>
 #include <future>
 #include <chrono>
+#include <optional>
 #include "UndoManager.h"
 
 class SurgeSynthEditor;
@@ -555,6 +556,8 @@ class SurgeGUIEditor : public Surge::GUI::IComponentTagValue::Listener,
     void updateWaveshaperOverlay(); // this is the only overlay which updates from patch values
 
     std::string getDisplayForTag(long tag, bool external = false, float value = 0);
+    // The value the synth would end up with if value01 were sent for this parameter
+    float quantizedValue01ForTag(long tag, float value01, bool forceInteger) const;
     float getF01FromString(long tag, const std::string &s);
     float getModulationF01FromString(long tag, const std::string &s);
     std::string getAccessibleModulationVoiceover(long tag);
@@ -733,7 +736,9 @@ class SurgeGUIEditor : public Surge::GUI::IComponentTagValue::Listener,
     void hideTooltip();
     void showInfowindow(int ptag, juce::Rectangle<int> relativeTo, bool isModulated);
     void showInfowindowSelfDismiss(int ptag, juce::Rectangle<int> relativeTo, bool isModulated);
-    void updateInfowindowContents(int ptag, bool isModulated);
+    // pendingValue01 shows a value the control holds but hasn't sent to the synth yet
+    void updateInfowindowContents(int ptag, bool isModulated,
+                                  std::optional<float> pendingValue01 = std::nullopt);
     void hideInfowindowNow();
     void hideInfowindowSoon();
     void idleInfowindow();

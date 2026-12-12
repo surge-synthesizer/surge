@@ -642,6 +642,11 @@ void SurgeGUIEditor::idle()
             {
                 patchSelector->isDirty = synth->storage.getPatch().isDirty;
                 patchSelector->repaint();
+
+                if (auto *h = patchSelector->getAccessibilityHandler())
+                {
+                    h->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
+                }
             }
         }
 
@@ -2613,7 +2618,7 @@ void SurgeGUIEditor::effectSettingsBackgroundClick(int whichScene, Surge::Widget
                            synth->storage.sceneHardclipMode[whichScene] =
                                SurgeStorage::BYPASS_HARDCLIP;
                            if (!isChecked)
-                               synth->storage.getPatch().isDirty = true;
+                               synth->storage.markPatchEdited();
                        });
 
     isChecked = (synth->storage.sceneHardclipMode[whichScene] == SurgeStorage::HARDCLIP_TO_0DBFS);
@@ -2623,7 +2628,7 @@ void SurgeGUIEditor::effectSettingsBackgroundClick(int whichScene, Surge::Widget
                            synth->storage.sceneHardclipMode[whichScene] =
                                SurgeStorage::HARDCLIP_TO_0DBFS;
                            if (!isChecked)
-                               synth->storage.getPatch().isDirty = true;
+                               synth->storage.markPatchEdited();
                        });
 
     isChecked = (synth->storage.sceneHardclipMode[whichScene] == SurgeStorage::HARDCLIP_TO_18DBFS);
@@ -2633,7 +2638,7 @@ void SurgeGUIEditor::effectSettingsBackgroundClick(int whichScene, Surge::Widget
                            synth->storage.sceneHardclipMode[whichScene] =
                                SurgeStorage::HARDCLIP_TO_18DBFS;
                            if (!isChecked)
-                               synth->storage.getPatch().isDirty = true;
+                               synth->storage.markPatchEdited();
                        });
 
     fxGridMenu.showMenuAsync(popupMenuOptions(nullptr, false), Surge::GUI::makeEndHoverCallback(c));
@@ -2907,7 +2912,9 @@ void SurgeGUIEditor::setMacroValueFromUndo(int ccid, float val)
          .scene[current_scene]
          .modsources[ccid + ms_ctrl1])
         ->set_target01(val, false);
+    juceEditor->beginMacroEdit(ccid);
     synth->getParent()->surgeMacroUpdated(ccid, val);
+    juceEditor->endMacroEdit(ccid);
     synth->refresh_editor = true;
 }
 
@@ -2965,6 +2972,7 @@ void SurgeGUIEditor::toggleMPE()
         statusMPE->asJuceComponent()->repaint();
     }
 
+    synth->storage.markHostStateChanged();
     synth->refresh_editor = true;
 }
 
@@ -3432,6 +3440,7 @@ void SurgeGUIEditor::scaleFileDropped(const juce::String &fname)
     undoManager()->pushTuning(synth->storage.currentTuning);
     auto fullPath = juceStringToFSPath(fname);
     synth->storage.loadTuningFromSCL(fullPath);
+    synth->storage.markHostStateChanged();
     tuningChanged();
 }
 
@@ -3440,6 +3449,7 @@ void SurgeGUIEditor::mappingFileDropped(const juce::String &fname)
     undoManager()->pushTuning(synth->storage.currentTuning);
     auto fullPath = juceStringToFSPath(fname);
     synth->storage.loadMappingFromKBM(fullPath);
+    synth->storage.markHostStateChanged();
     tuningChanged();
 }
 
@@ -3560,7 +3570,8 @@ bool SurgeGUIEditor::doesZoomFitToScreen(float zf, float &correctedZf)
     return true;
 #endif
 
-    auto screenDim = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->totalArea;
+    auto screenDim =
+        SST_JUCE_DISPLAY_TOTAL_AREA(juce::Desktop::getInstance().getDisplays().getPrimaryDisplay());
 
     float baseW = getWindowSizeX();
     float baseH = getWindowSizeY();
@@ -3649,6 +3660,7 @@ void SurgeGUIEditor::setZoomFactor(float zf, bool resizeWindow)
             yExtra = SurgeSynthEditor::extraYSpaceForVirtualKeyboard;
         }
 
+        auto ownResize = SurgeSynthEditor::OwnResize(juceEditor);
         juceEditor->setSize(zff * currentSkin->getWindowSizeX(),
                             zff * (currentSkin->getWindowSizeY() + yExtra));
     }
@@ -3918,7 +3930,8 @@ int SurgeGUIEditor::findLargestFittingZoomBetween(
         return 1;
 
     int result = zoomHigh;
-    auto screenDim = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->totalArea;
+    auto screenDim =
+        SST_JUCE_DISPLAY_TOTAL_AREA(juce::Desktop::getInstance().getDisplays().getPrimaryDisplay());
     float sx = screenDim.getWidth() * percentageOfScreenAvailable / 100.0;
     float sy = screenDim.getHeight() * percentageOfScreenAvailable / 100.0;
 
@@ -4193,12 +4206,12 @@ std::string SurgeGUIEditor::helpURLForSpecial(SurgeStorage *storage, const std::
 }
 std::string SurgeGUIEditor::fullyResolvedHelpURL(const string &helpurl)
 {
-    std::string lurl = helpurl;
-    if (helpurl[0] == '#')
+    // A help_url is a path within the manual, like "scene-controls/#oscillators", or a full URL
+    if (helpurl.empty() || helpurl.find("://") != std::string::npos)
     {
-        lurl = stringManual + helpurl;
+        return helpurl;
     }
-    return lurl;
+    return stringManual + helpurl;
 }
 
 void SurgeGUIEditor::setupSkinFromEntry(const Surge::GUI::SkinDB::Entry &entry)
@@ -4283,6 +4296,20 @@ void SurgeGUIEditor::sliderHoverEnd(int tag)
             gui_modsrc[k]->setSecondaryHover(false);
         }
     }
+}
+
+float SurgeGUIEditor::quantizedValue01ForTag(long tag, float value01, bool forceInteger) const
+{
+    auto pid = tag - start_paramtags;
+    auto &params = synth->storage.getPatch().param_ptr;
+
+    if (pid < 0 || pid >= params.size())
+        return value01;
+
+    // Quantizing happens as a value is applied, so apply it to a scratch copy
+    Parameter scratch = *params[pid];
+    scratch.set_value_f01(value01, forceInteger);
+    return scratch.get_value_f01();
 }
 
 std::string SurgeGUIEditor::getDisplayForTag(long tag, bool external, float f)
@@ -4618,7 +4645,7 @@ void SurgeGUIEditor::modSourceButtonDroppedAt(Surge::Widgets::ModulationSourceBu
 void SurgeGUIEditor::swapControllers(int t1, int t2)
 {
     undoManager()->pushPatch();
-    synth->storage.getPatch().isDirty = true;
+    synth->storage.markPatchEdited();
     synth->swapMetaControllers(t1 - tag_mod_source0 - ms_ctrl1, t2 - tag_mod_source0 - ms_ctrl1);
 }
 
@@ -4700,7 +4727,7 @@ void SurgeGUIEditor::openMacroRenameDialog(const int ccid, const juce::Point<int
                     msb->asJuceComponent()->repaint();
                 }
 
-                synth->storage.getPatch().isDirty = true;
+                synth->storage.markPatchEdited();
                 synth->refresh_editor = true;
             }
         },
@@ -4729,7 +4756,7 @@ void SurgeGUIEditor::openLFORenameDialog(const int lfo_id, const juce::Point<int
         auto cp = synth->storage.getPatch().LFOBankLabel[current_scene][lfo_id][msi];
         undoManager()->pushLFORename(current_scene, lfo_id, msi, cp);
         strxcpy(cp, useS.c_str(), CUSTOM_CONTROLLER_LABEL_SIZE);
-        synth->storage.getPatch().isDirty = true;
+        synth->storage.markPatchEdited();
         synth->refresh_editor = true;
     };
 
@@ -4864,6 +4891,7 @@ SurgeGUIEditor::layoutComponentForSkin(std::shared_ptr<Surge::GUI::Skin::Control
                                ? Surge::ParamConfig::kHorizontal
                                : Surge::ParamConfig::kVertical);
         hs->setIsSemitone(style & kSemitone);
+        hs->setSendValueOnRelease(p && p->expensive_to_change);
         hs->setIsLightStyle(style & kWhite);
         hs->setIsMiniVertical(style & kMini);
         hs->parameterType = (ctrltypes)p->ctrltype;
@@ -5637,6 +5665,7 @@ bool SurgeGUIEditor::onDrop(const juce::String &fname)
             .scene[current_scene]
             .osc[current_osc[current_scene]]
             .wt.queue_filename = fullPath.u8string();
+        synth->storage.markHostStateChanged();
     }
     else if (ext == ".wtscript")
     {
@@ -5835,6 +5864,7 @@ void SurgeGUIEditor::swapFX(int source, int target, SurgeSynthesizer::FXReorderM
     }
 
     synth->reorderFx(source, target, m);
+    synth->storage.markHostStateChanged();
 
     // effectChooser caches the bitmask, so reset it after a swap
     effectChooser->setDeactivatedBitmask(synth->storage.getPatch().fx_disable.val.i);
@@ -5895,7 +5925,7 @@ void SurgeGUIEditor::lfoShapeChanged(int prior, int curr)
             undoManager()->pushParameterChange(lfodata.shape.id, &(lfodata.shape), pd);
         }
 
-        synth->storage.getPatch().isDirty = true;
+        synth->storage.markPatchEdited();
 
         // Clear phase extend range when leaving step sequencer
         if (prior == lt_stepseq && curr != lt_stepseq)
@@ -6795,10 +6825,12 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
                         if (pid >= 0 && pid < n_total_params &&
                             synth->storage.getPatch().param_ptr[pid])
                         {
-                            thingToOpen =
-                                thingToOpen +
-                                helpURLFor(
-                                    synth->storage.getPatch().param_ptr[tag - start_paramtags]);
+                            auto hu = helpURLFor(synth->storage.getPatch().param_ptr[pid]);
+
+                            if (!hu.empty())
+                            {
+                                thingToOpen = fullyResolvedHelpURL(hu);
+                            }
                         }
                     }
                 }
@@ -7650,6 +7682,7 @@ void SurgeGUIEditor::loadWavetableScript(int id, const fs::path &location, Surge
 
     // The script identity just changed, so clear this osc's editor state.
     synth->storage.getPatch().dawExtraState.editor.clearWTSEStateInScene(scene, osc);
+    synth->storage.markHostStateChanged();
 
     // Defer generation to the worker; the poll tail sets current_id + refresh flags once the
     // generate lands.

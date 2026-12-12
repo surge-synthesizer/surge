@@ -524,6 +524,32 @@ void SurgeSynthEditor::reapplySurgeComponentColours()
     repaint();
 }
 
+bool SurgeSynthEditor::isWindowSizeImposedByWindowManager() const
+{
+    auto *parent = getParentComponent();
+
+    // a resize Surge asks for itself can't have been imposed by the window manager
+    if (!Surge::GUI::getIsStandalone() || !parent || !getPeer() || ownResizeGuard > 0)
+        return false;
+
+    // the area the standalone window gives us (below the notification area, if shown)
+    auto available = parent->getLocalBounds().withTrimmedTop(getY());
+
+    if (available.isEmpty())
+        return false;
+
+    auto ar = 1.0 * sge->getWindowSizeX() /
+              (sge->getWindowSizeY() +
+               (sge->getShowVirtualKeyboard() ? extraYSpaceForVirtualKeyboard : 0));
+
+    // a window which follows our constrainer always matches the aspect ratio
+    // (give or take rounding), so a mismatch means someone else decided the size
+    constexpr int tolerance = 2;
+
+    return std::abs(available.getWidth() / ar - available.getHeight()) > tolerance &&
+           std::abs(available.getHeight() * ar - available.getWidth()) > tolerance;
+}
+
 void SurgeSynthEditor::resized()
 {
     topLevelContainer->setBounds(getLocalBounds());
@@ -542,7 +568,7 @@ void SurgeSynthEditor::resized()
             auto *cdw = dynamic_cast<juce::ResizableWindow *>(comp);
             if (cdw)
             {
-                if (cdw->isFullScreen())
+                if (cdw->isFullScreen() || isWindowSizeImposedByWindowManager())
                 {
                     auto b = getLocalBounds();
                     auto xw = 1.f * sge->getWindowSizeX() / b.getWidth();
@@ -554,6 +580,10 @@ void SurgeSynthEditor::resized()
                     auto nz = std::min(1.0 / xw, 1.0 / xh);
                     auto snz = nz / sge->getZoomFactor() * 100.f;
 
+                    // the container is scaled along with its contents, so size it such that
+                    // it still covers the whole editor afterwards and nothing gets clipped
+                    topLevelContainer->setBounds(0, 0, std::ceil(b.getWidth() / snz),
+                                                 std::ceil(b.getHeight() / snz));
                     topLevelContainer->setTransform(juce::AffineTransform().scaled(snz));
 
                     // target width

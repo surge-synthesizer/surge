@@ -520,6 +520,7 @@ bool OpenSoundControlSettings::updateAll()
             {
                 storage->oscPortIn = newPort;
                 storage->oscReceiving = true;
+                storage->markHostStateChanged();
             }
             else
             {
@@ -532,6 +533,7 @@ bool OpenSoundControlSettings::updateAll()
             ssp->oscHandler.stopListening();
             storage->oscPortIn = newPort;
             storage->oscReceiving = false;
+            storage->markHostStateChanged();
         }
     }
 
@@ -548,10 +550,11 @@ bool OpenSoundControlSettings::updateAll()
                 storage->oscPortOut = newPort;
                 storage->oscOutIP = outIP->getText().toStdString();
                 storage->oscSending = true;
+                storage->markHostStateChanged();
             }
             else
             {
-                ssp->initOSCError(newPort);
+                ssp->initOSCError(newPort, outIP->getText().toStdString());
                 allgood = false;
             }
         }
@@ -560,6 +563,7 @@ bool OpenSoundControlSettings::updateAll()
             ssp->stopOSCOut();
             storage->oscPortOut = newPort;
             storage->oscSending = false;
+            storage->markHostStateChanged();
         }
     }
 

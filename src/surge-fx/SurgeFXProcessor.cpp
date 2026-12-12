@@ -640,7 +640,10 @@ void SurgefxAudioProcessor::setStateInformation(const void *data, int sizeInByte
             if (streamingVersion > 3 || streamingVersion < 0)
                 streamingVersion = 1; // assume some corrupted ancient session
 
-            effectNum = xmlState->getIntAttribute("fxt", fxt_delay);
+            // a session carries any value a patch can, so it gets the same check
+            fxstorage->type.val.i = xmlState->getIntAttribute("fxt", fxt_delay);
+            fxstorage->type.sanitizeStreamedValue();
+            effectNum = fxstorage->type.val.i;
             resetFxType(effectNum, false);
 
             oscPortIn = xmlState->getIntAttribute("oscpin", 0);
@@ -709,6 +712,11 @@ void SurgefxAudioProcessor::setStateInformation(const void *data, int sizeInByte
             if (streamingVersion < 3 && effectNum == fxt_phaser)
             {
                 PhaserEffect::remapLegacyWaveform(fxstorage);
+            }
+
+            for (auto &p : fxstorage->p)
+            {
+                p.sanitizeStreamedValue();
             }
 
             resetFxParams(true);

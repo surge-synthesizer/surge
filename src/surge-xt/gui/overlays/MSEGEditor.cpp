@@ -4130,7 +4130,7 @@ struct MSEGCanvas : public juce::Component, public Surge::GUI::SkinConsumingComp
 
         if (shouldDirty)
         {
-            storage->getPatch().isDirty = true;
+            storage->markPatchEdited();
             tagForUndo();
         }
 

@@ -22,6 +22,7 @@
 
 #include "TwistOscillator.h"
 #include "DebugHelpers.h"
+#include "SurgeMemoryPools.h"
 
 #define TEST
 #ifndef _MSC_VER
@@ -276,19 +277,18 @@ static struct EngineDynamicDeact : public ParameterDynamicDeactivationFunction
     }
 } etDynamicDeact;
 
+TwistOscillator::State::State()
+    : voice(std::make_unique<plaits::Voice>()), patch(std::make_unique<plaits::Patch>()),
+      mod(std::make_unique<plaits::Modulations>())
+{
+}
+
+TwistOscillator::State::~State() = default;
+
 TwistOscillator::TwistOscillator(SurgeStorage *storage, OscillatorStorage *oscdata,
                                  pdata *localcopy)
     : Oscillator(storage, oscdata, localcopy), charFilt(storage)
 {
-    lancRes = std::make_unique<resamp_t>(48000, storage->dsamplerate_os);
-    voice = std::make_unique<plaits::Voice>();
-    shared_buffer = new char[16384];
-    alloc = std::make_unique<stmlib::BufferAllocator>(shared_buffer, 16384);
-    patch = std::make_unique<plaits::Patch>();
-    mod = std::make_unique<plaits::Modulations>();
-
-    // FM downsampling with a linear interpolator is absolutely fine
-    fmDownSampler = std::make_unique<resamp_t>(storage->dsamplerate_os, 48000);
 }
 
 float TwistOscillator::tuningAwarePitch(float pitch)
@@ -311,13 +311,32 @@ float TwistOscillator::tuningAwarePitch(float pitch)
 
 void TwistOscillator::init(float pitch, bool is_display, bool nonzero_drift)
 {
-    voice->Init(alloc.get());
+    if (!state)
+    {
+        if (is_display)
+        {
+            ownState = true;
+            state = new State();
+        }
+        else
+        {
+            ownState = false;
+            state = storage->memoryPools->twistStates.getItem();
+        }
+
+        state->lancRes.emplace(48000, storage->dsamplerate_os);
+        // FM downsampling with a linear interpolator is absolutely fine
+        state->fmDownSampler.emplace(storage->dsamplerate_os, 48000);
+    }
+
+    stmlib::BufferAllocator alloc(state->sharedBuffer, sizeof(state->sharedBuffer));
+    state->voice->Init(&alloc);
 
     charFilt.init(storage->getPatch().character.val.i);
 
     float tpitch = tuningAwarePitch(pitch);
-    memset((void *)patch.get(), 0, sizeof(plaits::Patch));
-    memset((void *)mod.get(), 0, sizeof(plaits::Modulations));
+    memset((void *)state->patch.get(), 0, sizeof(plaits::Patch));
+    memset((void *)state->mod.get(), 0, sizeof(plaits::Modulations));
 
     driftLFO.init(nonzero_drift);
 
@@ -355,14 +374,25 @@ void TwistOscillator::retrigger(float pitch, bool nonzero_drift, bool resetPhase
 
 TwistOscillator::~TwistOscillator()
 {
-    if (shared_buffer)
-        delete[] shared_buffer;
+    if (!state)
+        return;
+
+    if (ownState)
+        delete state;
+    else
+        storage->memoryPools->twistStates.returnItem(state);
 }
 
 template <bool FM, bool throwaway>
 void TwistOscillator::process_block_internal(float pitch, float drift, bool stereo, float FMdepth,
                                              int throwawayBlocks)
 {
+    auto &voice = state->voice;
+    auto &patch = state->patch;
+    auto &mod = state->mod;
+    auto &lancRes = state->lancRes;
+    auto &fmDownSampler = state->fmDownSampler;
+
     if (FM && !fmDownSampler)
         return;
 

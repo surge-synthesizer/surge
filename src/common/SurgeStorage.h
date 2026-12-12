@@ -1901,6 +1901,16 @@ class alignas(16) SurgeStorage
 
     std::atomic<bool> useSustainAsModulatorOnly{false};
 
+    // For edits the host can't see as a parameter change. Never call these from the parameter
+    // setters: host automation and MIDI CC go through those, and must not dirty the project.
+    std::atomic<bool> hostStateChanged{false};
+    void markHostStateChanged() { hostStateChanged = true; }
+    void markPatchEdited()
+    {
+        getPatch().isDirty = true;
+        hostStateChanged = true;
+    }
+
     bool mpeEnabled{false};
 
     int oscPortIn{DEFAULT_OSC_PORT_IN};

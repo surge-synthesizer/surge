@@ -23,6 +23,8 @@
 #include <iomanip>
 #include <sstream>
 #include <algorithm>
+#include <cmath>
+#include <regex>
 
 #include "HeadlessUtils.h"
 #include "Player.h"
@@ -457,6 +459,392 @@ TEST_CASE("Arbitrary block storage does not trust its declared size", "[io]")
     REQUIRE_NOTHROW(consumed =
                         surge->storage.getPatch().load_arbitrary_block_storage(f.data(), f.size()));
     REQUIRE(consumed == 0);
+}
+
+namespace
+{
+std::string patchXmlOf(SurgeSynthesizer *s)
+{
+    void *d = nullptr;
+    auto sz = s->storage.getPatch().save_xml(&d);
+    std::string res((const char *)d, sz);
+    free(d);
+    return res;
+}
+
+// as a host restoring plugin state would
+void loadPatchXml(SurgeSynthesizer *s, const std::string &xml)
+{
+    std::vector<char> blob(sizeof(sst::io::patch_header) + xml.size(), 0);
+    auto *ph = (sst::io::patch_header *)blob.data();
+    memcpy(ph->tag, "sub3", 4);
+    ph->xmlsize = mech::endian_write_int32LE((uint32_t)xml.size());
+    memcpy(blob.data() + sizeof(sst::io::patch_header), xml.data(), xml.size());
+    s->loadRaw(blob.data(), (int)blob.size(), false);
+}
+
+std::string withParamAttributes(const std::string &xml, const Parameter &p,
+                                const std::string &attrs)
+{
+    auto nm = std::string("<") + p.get_storage_name();
+    std::regex re(nm + " [^>]*?(/?)>");
+    auto n =
+        std::distance(std::sregex_iterator(xml.begin(), xml.end(), re), std::sregex_iterator());
+    REQUIRE(n == 1);
+    return std::regex_replace(xml, re, nm + " " + attrs + "$1>",
+                              std::regex_constants::format_first_only);
+}
+
+void playAndRun(SurgeSynthesizer *s)
+{
+    s->playNote(0, 60, 127, 0);
+    for (int i = 0; i < 20; ++i)
+        s->process();
+    s->releaseNote(0, 60, 0);
+    for (int i = 0; i < 20; ++i)
+        s->process();
+}
+} // namespace
+
+TEST_CASE("Patches carrying out of range values load safely", "[io]")
+{
+    auto src = Surge::Headless::createSurge(44100);
+    auto dst = Surge::Headless::createSurge(44100);
+    REQUIRE(src.get());
+    REQUIRE(dst.get());
+
+    auto &sp = src->storage.getPatch();
+    auto &dp = dst->storage.getPatch();
+
+    SECTION("a polyphony limit far above the maximum, with a string oscillator")
+    {
+        // sizes the string delay line pool, which has a fixed capacity
+        sp.scene[0].osc[0].type.val.i = ot_string;
+        sp.polylimit.val.i = 2000;
+        loadPatchXml(dst.get(), patchXmlOf(src.get()));
+
+        REQUIRE(dp.polylimit.val.i == 64);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a polyphony limit far above the maximum, with a twist oscillator")
+    {
+        sp.scene[0].osc[0].type.val.i = ot_twist;
+        sp.polylimit.val.i = 2000;
+        loadPatchXml(dst.get(), patchXmlOf(src.get()));
+
+        REQUIRE(dp.polylimit.val.i == 64);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a negative polyphony limit")
+    {
+        sp.scene[0].osc[0].type.val.i = ot_string;
+        sp.polylimit.val.i = -5;
+        loadPatchXml(dst.get(), patchXmlOf(src.get()));
+
+        REQUIRE(dp.polylimit.val.i == 2);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a filter type past the end of the filter tables")
+    {
+        sp.scene[0].filterunit[0].type.val.i = 1000;
+        loadPatchXml(dst.get(), patchXmlOf(src.get()));
+
+        auto t = dp.scene[0].filterunit[0].type.val.i;
+        REQUIRE(t >= 0);
+        REQUIRE(t < sst::filters::num_filter_types);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a filter block configuration with no processing routine")
+    {
+        sp.scene[0].filterblock_configuration.val.i = 8;
+        loadPatchXml(dst.get(), patchXmlOf(src.get()));
+
+        auto c = dp.scene[0].filterblock_configuration.val.i;
+        REQUIRE(c >= 0);
+        REQUIRE(c < n_filter_configs);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a switch stored as an integer other than 0 or 1")
+    {
+        auto it = std::find_if(sp.param_ptr.begin(), sp.param_ptr.end(), [](auto *p) {
+            return p->valtype == vt_bool && p->ctrltype != ct_none;
+        });
+        REQUIRE(it != sp.param_ptr.end());
+        auto idx = std::distance(sp.param_ptr.begin(), it);
+
+        auto xml = withParamAttributes(patchXmlOf(src.get()), **it, "type=\"0\" value=\"254\"");
+        loadPatchXml(dst.get(), xml);
+
+        REQUIRE(dp.param_ptr[idx]->val.i == 1);
+    }
+
+    SECTION("a float parameter streamed as an integer whose bits are NaN")
+    {
+        auto xml = withParamAttributes(patchXmlOf(src.get()), sp.volume, "type=\"0\" value=\"-1\"");
+        loadPatchXml(dst.get(), xml);
+
+        REQUIRE(std::isfinite(dp.volume.val.f));
+        REQUIRE(dp.volume.val.f == dp.volume.val_default.f);
+    }
+
+    SECTION("an effect parameter streamed as an integer whose bits are NaN")
+    {
+        // effect parameters only get their types once the effect is respawned on load
+        sp.fx[0].type.val.i = fxt_freqshift;
+        auto xml =
+            withParamAttributes(patchXmlOf(src.get()), sp.fx[0].p[0], "type=\"0\" value=\"-1\"");
+        loadPatchXml(dst.get(), xml);
+
+        REQUIRE(dp.fx[0].p[0].ctrltype != ct_none);
+        REQUIRE(std::isfinite(dp.fx[0].p[0].val.f));
+        playAndRun(dst.get());
+    }
+
+    SECTION("an oscillator type past the last oscillator")
+    {
+        sp.scene[0].osc[0].type.val.i = 1000;
+        loadPatchXml(dst.get(), patchXmlOf(src.get()));
+
+        auto t = dp.scene[0].osc[0].type.val.i;
+        REQUIRE(t >= 0);
+        REQUIRE(t < n_osc_types);
+
+        // the parameters must be typed for the oscillator that will play
+        auto ref = Surge::Headless::createSurge(44100);
+        auto &rp = ref->storage.getPatch();
+        rp.scene[0].osc[0].type.val.i = t;
+        rp.update_controls(false, &rp.scene[0].osc[0]);
+        for (int i = 0; i < n_osc_params; ++i)
+        {
+            INFO("param " << i);
+            REQUIRE(dp.scene[0].osc[0].p[i].ctrltype == rp.scene[0].osc[0].p[i].ctrltype);
+        }
+        playAndRun(dst.get());
+    }
+
+    SECTION("an effect type past the last effect")
+    {
+        // the effect's own values are only checked if it spawns while loading
+        sp.fx[0].type.val.i = 1000;
+        auto xml =
+            withParamAttributes(patchXmlOf(src.get()), sp.fx[0].p[0], "type=\"0\" value=\"-1\"");
+        loadPatchXml(dst.get(), xml);
+
+        auto t = dp.fx[0].type.val.i;
+        REQUIRE(t > fxt_off);
+        REQUIRE(t < n_fx_types);
+        REQUIRE(dp.fx[0].p[0].valtype == vt_float);
+        REQUIRE(std::isfinite(dp.fx[0].p[0].val.f));
+        playAndRun(dst.get());
+    }
+
+    SECTION("a formula element with no formula")
+    {
+        sp.scene[0].lfo[0].shape.val.i = lt_formula;
+        auto expected = sp.formulamods[0][0].formulaString;
+        auto xml = patchXmlOf(src.get());
+        std::regex re("(<formula scene=\"0\" i=\"0\"[^>]*?) formula=\"[^\"]*\"");
+        REQUIRE(std::regex_search(xml, re));
+        xml = std::regex_replace(xml, re, "$1", std::regex_constants::format_first_only);
+
+        REQUIRE_NOTHROW(dp.load_xml(xml.c_str(), xml.size(), false));
+        REQUIRE(dp.formulamods[0][0].formulaString == expected);
+    }
+}
+
+namespace
+{
+const std::string firstMsegTag{"<mseg scene=\"0\" i=\"0\""};
+
+std::string withMsegAttribute(std::string xml, const std::string &name, const std::string &value)
+{
+    auto tag = xml.find(firstMsegTag);
+    REQUIRE(tag != std::string::npos);
+    auto key = " " + name + "=\"";
+    auto at = xml.find(key, tag);
+    REQUIRE(at != std::string::npos);
+    REQUIRE(at < xml.find('>', tag));
+    auto start = at + key.size();
+    xml.replace(start, xml.find('"', start) - start, value);
+    return xml;
+}
+
+std::string withMsegSegments(std::string xml, const std::string &segments)
+{
+    const std::string open{"<segments>"};
+    auto tag = xml.find(firstMsegTag);
+    REQUIRE(tag != std::string::npos);
+    auto from = xml.find(open, tag);
+    auto to = xml.find("</segments>", tag);
+    REQUIRE(from != std::string::npos);
+    REQUIRE(to != std::string::npos);
+    from += open.size();
+    xml.replace(from, to - from, segments);
+    return xml;
+}
+
+std::string msegSegment(int type)
+{
+    return "<segment duration=\"0.1\" v0=\"0.5\" nv1=\"0\" cpduration=\"0.5\" cpv=\"0\" type=\"" +
+           std::to_string(type) + "\" />";
+}
+} // namespace
+
+TEST_CASE("Patches carrying malformed MSEGs load safely", "[io]")
+{
+    auto src = Surge::Headless::createSurge(44100);
+    auto dst = Surge::Headless::createSurge(44100);
+    REQUIRE(src);
+    REQUIRE(dst);
+
+    auto &sp = src->storage.getPatch();
+    sp.scene[0].lfo[0].shape.val.i = lt_mseg;
+    // routed so playing a note runs the MSEG
+    REQUIRE(src->setModDepth01(sp.scene[0].osc[0].pitch.id, ms_lfo1, 0, 0, 0.1));
+    auto xml = patchXmlOf(src.get());
+    auto &dm = dst->storage.getPatch().msegs[0][0];
+    const auto linear = (int)MSEGStorage::segment::LINEAR;
+
+    SECTION("more segments than an MSEG holds")
+    {
+        std::string segs;
+        for (int i = 0; i < max_msegs + 44; ++i)
+        {
+            segs += msegSegment(linear);
+        }
+        auto bad = withMsegAttribute(withMsegSegments(xml, segs), "activeSegments",
+                                     std::to_string(max_msegs + 44));
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == max_msegs);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a segment count beyond the segments present")
+    {
+        auto bad =
+            withMsegAttribute(withMsegSegments(xml, msegSegment(linear) + msegSegment(linear)),
+                              "activeSegments", "100000");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == 2);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a negative segment count")
+    {
+        auto bad =
+            withMsegAttribute(withMsegSegments(xml, msegSegment(linear) + msegSegment(linear)),
+                              "activeSegments", "-5");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == 2);
+        playAndRun(dst.get());
+    }
+
+    SECTION("segment and mode values outside their enums")
+    {
+        auto bad = withMsegSegments(xml, msegSegment(99) + msegSegment(-3));
+        bad = withMsegAttribute(bad, "activeSegments", "2");
+        bad = withMsegAttribute(bad, "endpointMode", "0");
+        bad = withMsegAttribute(bad, "editMode", "5");
+        bad = withMsegAttribute(bad, "loopMode", "7");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(dm.n_activeSegments == 2);
+        for (int i = 0; i < 2; ++i)
+        {
+            auto t = (int)dm.segments[i].type;
+            REQUIRE(t >= (int)MSEGStorage::segment::LINEAR);
+            REQUIRE(t <= (int)MSEGStorage::segment::RATCHET_8);
+        }
+        auto ep = (int)dm.endpointMode;
+        REQUIRE((ep == MSEGStorage::LOCKED || ep == MSEGStorage::FREE));
+        auto em = (int)dm.editMode;
+        REQUIRE((em == MSEGStorage::ENVELOPE || em == MSEGStorage::LFO));
+        auto lm = (int)dm.loopMode;
+        REQUIRE(lm >= (int)MSEGStorage::ONESHOT);
+        REQUIRE(lm <= (int)MSEGStorage::GATED_LOOP);
+        playAndRun(dst.get());
+    }
+}
+
+namespace
+{
+std::string withStepSeqAttribute(std::string xml, const std::string &name, const std::string &value)
+{
+    const std::string firstSequenceTag{"<sequence scene=\"0\" i=\"0\""};
+    auto tag = xml.find(firstSequenceTag);
+    REQUIRE(tag != std::string::npos);
+    auto key = " " + name + "=\"";
+    auto at = xml.find(key, tag);
+    REQUIRE(at != std::string::npos);
+    REQUIRE(at < xml.find('>', tag));
+    auto start = at + key.size();
+    xml.replace(start, xml.find('"', start) - start, value);
+    return xml;
+}
+} // namespace
+
+TEST_CASE("Patches carrying malformed step sequences load safely", "[io]")
+{
+    auto src = Surge::Headless::createSurge(44100);
+    auto dst = Surge::Headless::createSurge(44100);
+    REQUIRE(src);
+    REQUIRE(dst);
+
+    auto &sp = src->storage.getPatch();
+    sp.scene[0].lfo[0].shape.val.i = lt_stepseq;
+    // a nonzero step is streamed, so there is a value to corrupt
+    sp.stepsequences[0][0].steps[0] = 0.5f;
+    // routed so playing a note runs the sequence
+    REQUIRE(src->setModDepth01(sp.scene[0].osc[0].pitch.id, ms_lfo1, 0, 0, 0.1));
+    auto xml = patchXmlOf(src.get());
+    auto &ds = dst->storage.getPatch().stepsequences[0][0];
+
+    SECTION("loop points outside the sequence")
+    {
+        auto bad = withStepSeqAttribute(xml, "loop_start", "-1");
+        bad = withStepSeqAttribute(bad, "loop_end", "1000");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(ds.loop_start == 0);
+        REQUIRE(ds.loop_end == n_stepseqsteps - 1);
+        playAndRun(dst.get());
+    }
+
+    SECTION("loop points at the ends of an int")
+    {
+        auto bad = withStepSeqAttribute(xml, "loop_start", "2147483647");
+        bad = withStepSeqAttribute(bad, "loop_end", "-2147483648");
+        loadPatchXml(dst.get(), bad);
+
+        REQUIRE(ds.loop_start == n_stepseqsteps - 1);
+        REQUIRE(ds.loop_end == 0);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a step value too large for a float")
+    {
+        loadPatchXml(dst.get(), withStepSeqAttribute(xml, "s0", "1e300"));
+
+        REQUIRE(std::isfinite(ds.steps[0]));
+        REQUIRE(ds.steps[0] >= -1.f);
+        REQUIRE(ds.steps[0] <= 1.f);
+        playAndRun(dst.get());
+    }
+
+    SECTION("a step value outside the range the editor allows")
+    {
+        loadPatchXml(dst.get(), withStepSeqAttribute(xml, "s0", "-7.5"));
+
+        REQUIRE(ds.steps[0] == -1.f);
+    }
 }
 
 TEST_CASE("All Factory Wavetables Are Loadable", "[io]")
@@ -2549,6 +2937,10 @@ TEST_CASE("The Window Oscillator Plays Samples", "[dsp]")
         // Let the type switch land first; it re-runs init_default_values
         for (int i = 0; i < 5; ++i)
             surge->process();
+
+        // Without this the note starts at a random point inside the first grain, which with
+        // Morph at 0.875 is the whole note, so the energy below swings by the full grain
+        osc->retrigger.val.b = true;
 
         auto &wt = osc->wt;
         buildSineWT(&wt, 8, 1024);

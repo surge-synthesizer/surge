@@ -519,6 +519,16 @@ class SurgeSynthProcessor : public juce::AudioProcessor,
 
     int checkNamesEvery = 0;
 
+    // Drains storage.hostStateChanged on the message thread: updateHostDisplay must not run on
+    // the audio thread. Owned here rather than by the editor, since OSC and MIDI learn mark too.
+    struct HostStateNotifier : juce::Timer
+    {
+        SurgeSynthProcessor &processor;
+        explicit HostStateNotifier(SurgeSynthProcessor &p) : processor(p) {}
+        void timerCallback() override;
+    };
+    std::unique_ptr<HostStateNotifier> hostStateNotifier;
+
     int32_t non_clap_noteid{1};
 
     // For non-block-size uniform blocks we need to lag input

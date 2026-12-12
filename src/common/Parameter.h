@@ -483,6 +483,8 @@ class Parameter
     char *get_storage_value(char *) const;
     void set_storage_value(int i);
     void set_storage_value(float f);
+    // a stream can carry any value, but the engine indexes tables and pools with them
+    void sanitizeStreamedValue();
     float get_extended(float f) const;
     float get_value_f01() const;
     float normalized_to_value(float value) const;
@@ -549,6 +551,9 @@ class Parameter
     bool porta_constrate{}, porta_gliss{}, porta_retrigger{};
     int porta_curve{};
     int deform_type{};
+    // Set by the DSP when applying a new value is costly or interrupts the sound (e.g. the
+    // convolution IR has to be rebuilt), so a UI can choose to send values less often
+    bool expensive_to_change{};
 
     enum ParamDisplayType
     {

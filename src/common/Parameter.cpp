@@ -24,6 +24,7 @@
 #include "Parameter.h"
 #include "DSPUtils.h"
 #include "WavetableOscillator.h"
+#include <cmath>
 #include <cstring>
 #include <iomanip>
 #include <sstream>
@@ -2010,6 +2011,7 @@ void Parameter::bound_value(bool force_integer)
             break;
         }
         case ct_bandwidth:
+        case ct_convolution_delay:
         {
             val.f = floor(val.f * 10) / 10.0;
             break;
@@ -2211,6 +2213,38 @@ void Parameter::set_storage_value(float f)
         val.f = f;
         break;
     }
+    }
+}
+
+void Parameter::sanitizeStreamedValue()
+{
+    if (ctrltype == ct_none)
+    {
+        return;
+    }
+
+    switch (valtype)
+    {
+    case vt_int:
+        val.i = std::clamp(val.i, val_min.i, val_max.i);
+        break;
+    case vt_bool:
+    {
+        // the streamed int lands in val.i, and any byte but 0 or 1 is not a bool
+        unsigned char raw;
+        memcpy(&raw, &val.b, 1);
+        if (raw > 1)
+        {
+            val.b = true;
+        }
+        break;
+    }
+    case vt_float:
+        if (!std::isfinite(val.f))
+        {
+            val.f = val_default.f;
+        }
+        break;
     }
 }
 

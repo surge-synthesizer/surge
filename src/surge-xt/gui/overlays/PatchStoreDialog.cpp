@@ -493,6 +493,7 @@ void PatchStoreDialog::buttonClicked(juce::Button *button)
         synth->storage.getPatch().category = catEd->getText().toStdString();
         synth->storage.getPatch().license = licenseEd->getText().toStdString();
         synth->storage.getPatch().comment = commentEd->getText().toStdString();
+        synth->storage.markHostStateChanged();
 
         auto tagString = tagEd->getText();
         std::vector<SurgePatch::Tag> tags;

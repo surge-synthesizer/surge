@@ -181,6 +181,47 @@ TEST_CASE("Memory Pool Works", "[infra]")
         REQUIRE(CountAlloc<3>::alloc == 160);
         REQUIRE(CountAlloc<3>::ct == 0);
     }
+
+    SECTION("Resize Up Past Capacity Stops At Capacity")
+    {
+        {
+            auto pool = std::make_unique<Surge::Memory::MemoryPool<CountAlloc<4>, 32, 4, 500>>();
+            pool->setupPoolToSize(2000);
+            REQUIRE(CountAlloc<4>::ct == 500);
+            REQUIRE(pool->position == 500);
+        }
+        REQUIRE(CountAlloc<4>::alloc == 500);
+        REQUIRE(CountAlloc<4>::ct == 0);
+    }
+}
+
+TEST_CASE("Table Lookups Survive Non-Finite Input", "[infra]")
+{
+    auto surge = Surge::Headless::createSurge(44100, false);
+    REQUIRE(surge);
+    auto &s = surge->storage;
+
+    for (auto x : {std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
+                   -std::numeric_limits<float>::infinity()})
+    {
+        INFO("input " << x);
+        REQUIRE(std::isfinite(s.note_to_pitch(x)));
+        REQUIRE(std::isfinite(s.note_to_pitch_inv(x)));
+        REQUIRE(std::isfinite(s.note_to_pitch_ignoring_tuning(x)));
+        REQUIRE(std::isfinite(s.note_to_pitch_inv_ignoring_tuning(x)));
+        REQUIRE(std::isfinite(s.db_to_linear(x)));
+        REQUIRE(std::isfinite(s.envelope_rate_lpf(x)));
+        REQUIRE(std::isfinite(s.envelope_rate_linear(x)));
+        REQUIRE(std::isfinite(s.envelope_rate_linear_nowrap(x)));
+
+        float sn{0}, cs{0};
+        s.note_to_omega(x, sn, cs);
+        REQUIRE(std::isfinite(sn));
+        REQUIRE(std::isfinite(cs));
+        s.note_to_omega_ignoring_tuning(x, sn, cs, 44100);
+        REQUIRE(std::isfinite(sn));
+        REQUIRE(std::isfinite(cs));
+    }
 }
 
 TEST_CASE("strnatcmp With Spaces", "[infra]")

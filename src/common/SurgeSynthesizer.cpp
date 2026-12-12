@@ -98,6 +98,7 @@ SurgeSynthesizer::SurgeSynthesizer(PluginLayer *parent, const std::string &suppl
     {
         fxsync[i] = storage.getPatch().fx[i];
         fx_reload[i] = false;
+        fx_reload_user_data[i] = false;
         fx_reload_mod[i] = false;
     }
 
@@ -455,6 +456,7 @@ void SurgeSynthesizer::playNote(char channel, char key, char velocity, char detu
             refresh_editor = true;
         }
 
+        storage.markHostStateChanged();
         learn_param_from_note = -1;
 
         return;
@@ -2366,6 +2368,7 @@ void SurgeSynthesizer::channelController(char channel, int cc, int value)
             storage.getPatch().param_ptr[learn_param_from_cc]->midictrl = cc_encoded;
             storage.getPatch().param_ptr[learn_param_from_cc]->midichan = channel;
             storage.getPatch().param_ptr[learn_param_from_cc]->miditakeover_status = sts_locked;
+            storage.markHostStateChanged();
 
             learn_param_from_cc = -1;
         }
@@ -2377,6 +2380,7 @@ void SurgeSynthesizer::channelController(char channel, int cc, int value)
         {
             storage.controllers[learn_macro_from_cc] = cc_encoded;
             storage.controllers_chan[learn_macro_from_cc] = channel;
+            storage.markHostStateChanged();
 
             learn_macro_from_cc = -1;
         }
@@ -2589,13 +2593,14 @@ void SurgeSynthesizer::setSostenutoPedal(int channel, bool down)
 
 void SurgeSynthesizer::purgeHoldbufferByScenemode(int channel)
 {
-    // OK in single mode, only purge scene 0, but in split or dual purge both, and in chsplit
-    // pick based on channel
+    // In single, split and dual mode purge both scenes, and in chsplit pick based on channel.
+    // releaseNote adds a held note to every scene's hold buffer, so single mode has to purge
+    // the inactive scene too; otherwise that buffer grows with every release under the pedal,
+    // and playNote, which walks every scene's buffer while the pedal is down, slows down the
+    // longer the patch is played.
     switch (storage.getPatch().scenemode.val.i)
     {
     case sm_single:
-        purgeHoldbuffer(storage.getPatch().scene_active.val.i);
-        break;
     case sm_split:
     case sm_dual:
         purgeHoldbuffer(0);
@@ -3283,9 +3288,27 @@ bool SurgeSynthesizer::loadFx(bool initp, bool force_reload_all)
     {
         localSendFX[s] = false;
         bool something_changed = false;
-        if ((fxsync[s].type.val.i != storage.getPatch().fx[s].type.val.i) || force_reload_all ||
-            fx_reload[s])
+        bool full_reload = (fxsync[s].type.val.i != storage.getPatch().fx[s].type.val.i) ||
+                           force_reload_all || fx_reload[s];
+
+        if (!full_reload && fx_reload_user_data[s])
         {
+            fx_reload_user_data[s] = false;
+
+            if (fx[s])
+            {
+                std::lock_guard<std::mutex> g(fxSpawnMutex);
+                storage.getPatch().fx[s].user_data = fxsync[s].user_data;
+                fxsync[s].user_data.clear();
+                storage.getPatch().isDirty = true;
+                fx[s]->userDataChanged();
+            }
+        }
+
+        if (full_reload)
+        {
+            // The full reload takes the user data from fxsync too
+            fx_reload_user_data[s] = false;
             localSendFX[s] = true;
             storage.getPatch().isDirty = true;
             fx_reload[s] = false;

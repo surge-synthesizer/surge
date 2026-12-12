@@ -26,6 +26,7 @@
 #include "SurgeStorage.h"
 #include "MemoryPool.h"
 #include "SSESincDelayLine.h"
+#include "TwistOscillator.h"
 
 namespace Surge
 {
@@ -45,11 +46,17 @@ struct SurgeMemoryPools
      * The string needs 2 delay lines per oscillator
      */
     MemoryPool<SSESincDelayLine<16384>, 8, 4, 2 * maxosc + 100> stringDelayLines;
+
+    /*
+     * The twist needs 1 state per oscillator
+     */
+    MemoryPool<TwistOscillator::State, 4, 4, maxosc + 100> twistStates;
+
     void resetAllPools(SurgeStorage *storage) { resetOscillatorPools(storage); }
     void resetOscillatorPools(SurgeStorage *storage)
     {
         bool hasString{false}, hasTwist{false};
-        int nString{0};
+        int nString{0}, nTwist{0};
         for (int s = 0; s < n_scenes; ++s)
         {
             for (int os = 0; os < n_oscs; ++os)
@@ -61,7 +68,12 @@ struct SurgeMemoryPools
                     hasString = true;
                     nString++;
                 }
-                hasTwist |= (ot == ot_twist);
+
+                if (ot == ot_twist)
+                {
+                    hasTwist = true;
+                    nTwist++;
+                }
             }
         }
 
@@ -73,6 +85,16 @@ struct SurgeMemoryPools
         else
         {
             stringDelayLines.returnToPreAllocSize();
+        }
+
+        if (hasTwist)
+        {
+            int maxUsed = nTwist * storage->getPatch().polylimit.val.i;
+            twistStates.setupPoolToSize((int)(maxUsed * 0.5));
+        }
+        else
+        {
+            twistStates.returnToPreAllocSize();
         }
     }
 };
