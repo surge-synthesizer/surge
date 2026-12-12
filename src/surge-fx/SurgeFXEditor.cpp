@@ -1473,13 +1473,14 @@ void SurgefxAudioProcessorEditor::paint(juce::Graphics &g)
 
     if (processor.getEffectType() == fxt_off)
     {
+        const auto centre = (effectPanel::contentOrigin.y + effectPanel::statusArea.getY()) / 2;
         g.setColour(effectPanel::text());
         g.setFont(effectPanel::font().boldened());
-        g.drawText("No effect selected", effectPanel::gutter, 117, effectPanel::contentWidth, 22,
-                   juce::Justification::centred);
+        g.drawText("No effect selected", effectPanel::gutter, centre - 23,
+                   effectPanel::contentWidth, 22, juce::Justification::centred);
         g.setColour(effectPanel::text().withAlpha(0.8f));
         g.setFont(effectPanel::font());
-        g.drawText("Choose an effect from the menu above", effectPanel::gutter, 141,
+        g.drawText("Choose an effect from the menu above", effectPanel::gutter, centre + 1,
                    effectPanel::contentWidth, 18, juce::Justification::centred);
     }
 }
@@ -1580,9 +1581,12 @@ void SurgefxAudioProcessorEditor::resized()
             if (roomyAirwindows && control.slot > 0)
             {
                 const auto slot = control.slot - 1;
+                const auto row = slot / 2;
+                const auto rows = (lastSlot + 1) / 2;
+                const auto unpaired = lastSlot % 2 != 0 && control.slot == lastSlot;
+                const auto x = unpaired ? 92 : 36 + 112 * (slot % 2);
                 controlBounds =
-                    juce::Rectangle<int>(36 + 112 * (slot % 2), 69 + 61 * (slot / 2), 40, 40) +
-                    origin;
+                    juce::Rectangle<int>(x, 151 - (rows - 1) * 29 + row * 58, 40, 40) + origin;
             }
             const auto size = std::min(controlBounds.getWidth(), controlBounds.getHeight());
             auto &knob = fxParamKnobs[i];
@@ -1609,15 +1613,16 @@ void SurgefxAudioProcessorEditor::resized()
                 }
                 else if (effect == fxt_airwindows)
                 {
-                    label.setFontHeightOverride(effectPanel::captionFontHeight);
                     if (roomyAirwindows)
                     {
+                        label.setFontHeightOverride(effectPanel::captionFontHeight);
                         label.setJustification(juce::Justification::centred);
                         label.setBounds(controlBounds.getCentreX() - 42, controlBounds.getBottom(),
                                         84, effectPanel::captionHeight);
                     }
                     else
                     {
+                        label.setFontHeightOverride(11);
                         label.setJustification(juce::Justification::centredLeft);
                         const auto labelLeft = pixels.getRight() + 3;
                         const auto columnEnd = (control.slot % 2 == 1 ? 112 : 224) + origin.x;

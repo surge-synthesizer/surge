@@ -1,17 +1,19 @@
 {
   "include": "classes.json",
   "controls": {
-    "knob0": {"class": "choice", "binding": {"type": "fx-param", "index": 0}, "label": "", "position": {"x": 4, "y": 12, "w": 216, "h": 32}},
-    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "position": {"x": 6, "y": 67, "w": 23, "h": 23}},
-    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "position": {"x": 118, "y": 67, "w": 23, "h": 23}},
-    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "position": {"x": 6, "y": 99, "w": 23, "h": 23}},
-    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "position": {"x": 118, "y": 99, "w": 23, "h": 23}},
-    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "position": {"x": 6, "y": 131, "w": 23, "h": 23}},
-    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "position": {"x": 118, "y": 131, "w": 23, "h": 23}},
-    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "position": {"x": 6, "y": 163, "w": 23, "h": 23}},
-    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "position": {"x": 118, "y": 163, "w": 23, "h": 23}},
-    "knob9": {"class": "knob", "binding": {"type": "fx-param", "index": 9}, "position": {"x": 6, "y": 195, "w": 23, "h": 23}},
-    "knob10": {"class": "knob", "binding": {"type": "fx-param", "index": 10}, "position": {"x": 118, "y": 195, "w": 23, "h": 23}},
-    "knob11": {"class": "knob", "binding": {"type": "fx-param", "index": 11}, "position": {"x": 6, "y": 227, "w": 23, "h": 23}}
+    "algorithm": {"class": "group", "label": "Algorithm", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob0": {"class": "choice", "binding": {"type": "fx-param", "index": 0}, "label": "", "position": {"x": 12, "y": 27, "w": 200, "h": 30}},
+    "parameters": {"class": "group", "label": "Parameters", "position": {"x": 4, "y": 68, "w": 216, "h": 18}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "position": {"x": 10, "y": 92, "w": 24, "h": 24}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "position": {"x": 122, "y": 92, "w": 24, "h": 24}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "position": {"x": 10, "y": 122, "w": 24, "h": 24}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "position": {"x": 122, "y": 122, "w": 24, "h": 24}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "position": {"x": 10, "y": 152, "w": 24, "h": 24}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "position": {"x": 122, "y": 152, "w": 24, "h": 24}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "position": {"x": 10, "y": 182, "w": 24, "h": 24}},
+    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "position": {"x": 122, "y": 182, "w": 24, "h": 24}},
+    "knob9": {"class": "knob", "binding": {"type": "fx-param", "index": 9}, "position": {"x": 10, "y": 212, "w": 24, "h": 24}},
+    "knob10": {"class": "knob", "binding": {"type": "fx-param", "index": 10}, "position": {"x": 122, "y": 212, "w": 24, "h": 24}},
+    "knob11": {"class": "knob", "binding": {"type": "fx-param", "index": 11}, "position": {"x": 10, "y": 242, "w": 24, "h": 24}}
   }
 }

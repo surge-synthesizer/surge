@@ -240,21 +240,26 @@ struct ParameterKnob : sst::jucegui::components::Knob
     void paintFader(juce::Graphics &g)
     {
         const auto bounds = getLocalBounds().toFloat();
-        const auto track = bounds.reduced(5.f, 6.f);
+        const auto track = bounds.withSizeKeepingCentre(4.f, bounds.getHeight() - 12.f);
         const auto toY = [&](float value) {
             return track.getBottom() - juce::jlimit(0.f, 1.f, value) * track.getHeight();
         };
         const auto y = toY(binding.value);
         const auto zero = toY(binding.defaultValue);
-        g.setColour(getColour(Styles::gutter));
+        const auto hovered = isMouseOver();
+        g.setColour(getColour(hovered ? Styles::gutter_hover : Styles::gutter));
         g.fillRoundedRectangle(track, 2.f);
         g.setColour(getColour(Styles::brightoutline));
-        g.drawHorizontalLine(juce::roundToInt(zero), bounds.getX(), bounds.getRight());
-        const auto accent = getColour(isMouseOver() ? Styles::value_hover : Styles::value);
-        g.setColour(accent.withAlpha(0.8f));
-        g.fillRect(track.withY(std::min(y, zero)).withHeight(std::abs(y - zero)));
-        g.setColour(y < zero || y > zero ? accent : getColour(Styles::handle));
-        g.fillRoundedRectangle(bounds.getCentreX() - 5.5f, y - 2.f, 11.f, 4.f, 1.f);
+        g.drawHorizontalLine(juce::roundToInt(zero), bounds.getX() + 1.f, bounds.getRight() - 1.f);
+        const auto accent = getColour(hovered ? Styles::value_hover : Styles::value);
+        const bool changed = y != zero;
+        if (changed)
+        {
+            g.setColour(accent.withAlpha(0.8f));
+            g.fillRect(track.withY(std::min(y, zero)).withHeight(std::abs(y - zero)));
+        }
+        g.setColour(changed ? accent : getColour(hovered ? Styles::handle_hover : Styles::handle));
+        g.fillRoundedRectangle(bounds.getCentreX() - 6.f, y - 2.f, 12.f, 4.f, 1.5f);
     }
 
     void focusGained(FocusChangeType cause) override

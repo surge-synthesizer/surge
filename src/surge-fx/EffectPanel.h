@@ -36,7 +36,7 @@ namespace surge::fx::effectPanel
 // control centres aligned between rows, and reserve space for captions and option glyphs.
 inline constexpr int contentWidth = 224;
 inline constexpr int gutter = 10;
-inline constexpr int width = contentWidth + 2 * gutter, height = 320;
+inline constexpr int width = contentWidth + 2 * gutter, height = 336;
 inline constexpr int defaultZoom = 100;
 inline constexpr double nativeScale = 1.25;
 inline constexpr int captionHeight = 14;
@@ -44,7 +44,7 @@ inline constexpr int captionFontHeight = 12;
 inline const juce::Rectangle<int> frame(2, 2, width - 4, height - 4);
 inline const juce::Point<int> contentOrigin(gutter, 30);
 inline const juce::Rectangle<int> headerArea(gutter, 6, contentWidth, 22);
-inline const juce::Rectangle<int> statusArea(gutter, 296, contentWidth, 20);
+inline const juce::Rectangle<int> statusArea(gutter, height - 24, contentWidth, 20);
 
 enum class Kind
 {
