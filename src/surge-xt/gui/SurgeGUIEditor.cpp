@@ -4206,12 +4206,12 @@ std::string SurgeGUIEditor::helpURLForSpecial(SurgeStorage *storage, const std::
 }
 std::string SurgeGUIEditor::fullyResolvedHelpURL(const string &helpurl)
 {
-    std::string lurl = helpurl;
-    if (helpurl[0] == '#')
+    // A help_url is a path within the manual, like "scene-controls/#oscillators", or a full URL
+    if (helpurl.empty() || helpurl.find("://") != std::string::npos)
     {
-        lurl = stringManual + helpurl;
+        return helpurl;
     }
-    return lurl;
+    return stringManual + helpurl;
 }
 
 void SurgeGUIEditor::setupSkinFromEntry(const Surge::GUI::SkinDB::Entry &entry)
@@ -6825,10 +6825,12 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
                         if (pid >= 0 && pid < n_total_params &&
                             synth->storage.getPatch().param_ptr[pid])
                         {
-                            thingToOpen =
-                                thingToOpen +
-                                helpURLFor(
-                                    synth->storage.getPatch().param_ptr[tag - start_paramtags]);
+                            auto hu = helpURLFor(synth->storage.getPatch().param_ptr[pid]);
+
+                            if (!hu.empty())
+                            {
+                                thingToOpen = fullyResolvedHelpURL(hu);
+                            }
                         }
                     }
                 }

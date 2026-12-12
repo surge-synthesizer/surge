@@ -1,83 +1,85 @@
 <param-doc>
 
-  <ctrl_group group="0" group_name="cg_GLOBAL" help_url="https://surge-synthesizer.github.io/manual/"/>
-  <ctrl_group group="2" group_name="cg_OSC" help_url="#oscillators"/>
-  <ctrl_group group="3" group_name="cg_MIX" help_url="#mixer"/>
-  <ctrl_group group="4" group_name="cg_FILTER" help_url="#filter-controls"/>
-  <ctrl_group group="5" group_name="cg_ENV" help_url="#envelope-generators"/>
-  <ctrl_group group="6" group_name="cg_LFO" help_url="#lfos"/>
-  <ctrl_group group="7" group_name="cg_FX" help_url="#effects"/>
+  <ctrl_group group="0" group_name="cg_GLOBAL" help_url="header/"/>
+  <ctrl_group group="2" group_name="cg_OSC" help_url="scene-controls/#oscillators"/>
+  <ctrl_group group="3" group_name="cg_MIX" help_url="scene-controls/#mixer"/>
+  <ctrl_group group="4" group_name="cg_FILTER" help_url="scene-controls/#filter-controls"/>
+  <ctrl_group group="5" group_name="cg_ENV" help_url="scene-controls/#envelope-generators"/>
+  <ctrl_group group="6" group_name="cg_LFO" help_url="modulation-routing/#lfos"/>
+  <ctrl_group group="7" group_name="cg_FX" help_url="effects/"/>
 
   <!-- Special controls - bit of a hack but here they are -->
-  <special id="scene-select" help_url="#the-scene-concept"/>
-  <special id="osc-select" help_url="#oscillators"/>
-  <special id="mpe-menu" help_url="#mpe-settings"/>
-  <special id="tun-menu" help_url="#tuning"/>
-  <special id="zoom-menu" help_url="#zoom"/>
-  <special id="patch-browser" help_url="#patch-browser"/>
-  <special id="patch-navigation" help_url="#navigation"/>
-  <special id="save-dialog" help_url="#the-save-dialog"/>
-  <special id="wavetables" help_url="#wavetable"/>
-  <special id="step-sequencer" help_url="#step-sequencer"/>
-  <special id="mseg-editor" help_url="#multi-segment-envelope-generator"/>
-  <special id="formula-editor" help_url="#formula"/>
-  <special id="wts-editor" help_url="#wavetable-script-editor"/>
-  <special id="mod-list" help_url="#modulation-list"/>
-  <special id="macro-modbutton" help_url="#macros"/>
-  <special id="lfo-modbutton" help_url="#lfos"/>
-  <special id="internalmod-modbutton" help_url="#internal-modulators"/>
-  <special id="other-modbutton" help_url="#voice-and-note-properties"/>
-  <special id="lfo-presets" help_url="#lfo-presets"/>
-  <special id="fx-selector" help_url="#effect-unit-selector"/>
-  <special id="fx-presets" help_url="#effect-and-preset-picker"/>
-  <special id="filter-analysis" help_url="#filter-controls"/>
-  <special id="waveshaper-analysis" help_url="#waveshaper"/>
-  <special id="alias-shape" help_url="#shape"/>
-  <special id="action-history" help_url="#undo-and-redo"/>
-  <special id="level-meter" help_url="#level-meter"/>
-  <special id="oscilloscope" help_url="#oscilloscope"/>
-  <special id="opensound-settings" help_url="#osc-settings"/>
-  <special id="workflow" help_url="#workflow"/>
+  <special id="scene-select" help_url="user-interface-basics/#scenes"/>
+  <special id="osc-select" help_url="scene-controls/#oscillators"/>
+  <special id="mpe-menu" help_url="main-menu/#mpe-settings"/>
+  <special id="tun-menu" help_url="main-menu/#tuning"/>
+  <special id="zoom-menu" help_url="main-menu/#zoom"/>
+  <special id="patch-browser" help_url="header/#patch-browser"/>
+  <special id="patch-navigation" help_url="header/#navigation"/>
+  <special id="save-dialog" help_url="header/#the-save-dialog"/>
+  <special id="wavetables" help_url="technical-reference/#wavetable"/>
+  <special id="step-sequencer" help_url="modulation-routing/#step-sequencer"/>
+  <special id="mseg-editor" help_url="modulation-routing/#multi-segment-envelope-generator"/>
+  <special id="formula-editor" help_url="modulation-routing/#formula"/>
+  <special id="wts-editor" help_url="technical-reference/#wavetable-script-editor"/>
+  <special id="mod-list" help_url="modulation-routing/#modulation-list"/>
+  <special id="macro-modbutton" help_url="modulation-routing/#macros"/>
+  <special id="lfo-modbutton" help_url="modulation-routing/#lfos"/>
+  <special id="internalmod-modbutton" help_url="modulation-routing/#internal-modulators"/>
+  <special id="other-modbutton" help_url="modulation-routing/#voice-and-note-properties"/>
+  <special id="lfo-presets" help_url="modulation-routing/#lfo-presets"/>
+  <special id="fx-selector" help_url="effects/#effect-unit-selector"/>
+  <special id="fx-presets" help_url="effects/#effect-and-preset-picker"/>
+  <special id="filter-analysis" help_url="scene-controls/#filter-controls"/>
+  <special id="waveshaper-analysis" help_url="scene-controls/#waveshaper"/>
+  <special id="alias-shape" help_url="technical-reference/#shape"/>
+  <special id="action-history" help_url="user-interface-basics/#undo-and-redo"/>
+  <special id="level-meter" help_url="header/#level-meter"/>
+  <special id="oscilloscope" help_url="oscilloscope/"/>
+  <special id="opensound-settings" help_url="main-menu/#osc-settings"/>
+  <special id="workflow" help_url="main-menu/#workflow"/>
 
   <!-- Params for CG 0 -->
-  <param id="filter.balance" help_url="#filter-controls"/>
-  <param id="filter.config" help_url="#filter-controls"/>
-  <param id="filter.f2_link_resonance" help_url="#filter-controls"/>
-  <param id="filter.f2_offset_mode" help_url="#filter-controls"/>
-  <param id="filter.feedback" help_url="#filter-controls"/>
-  <param id="filter.highpass" help_url="#other-sound-shaping-parameters"/>
-  <param id="filter.waveshaper_drive" help_url="#waveshaper"/>
-  <param id="filter.waveshaper_type" help_url="#waveshaper"/>
-  <param id="global.active_scene" help_url="#scene-select-and-scene-mode"/>
-  <param id="global.character" help_url="#fx-bypass-character-global-volume"/>
-  <param id="scene.drift" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.fmdepth" help_url="#other-sound-shaping-parameters"/>
-  <param id="scene.fmrouting" help_url="#other-sound-shaping-parameters"/>
-  <param id="global.fx1_return" help_url="#effects"/>
-  <param id="global.fx2_return" help_url="#effects"/>
-  <param id="global.fx_bypass" help_url="#fx-bypass-character-global-volume"/>
-  <param id="global.fx_disable" help_url="#effects"/>
-  <param id="scene.gain" help_url="#other-sound-shaping-parameters"/>
-  <param id="scene.keytrack_root" help_url="#other-sound-shaping-parameters"/>
-  <param id="global.volume" help_url="#fx-bypass-character-global-volume"/>
-  <param id="scene.noise_color" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.pan" help_url="#scene-output"/>
-  <param id="scene.pbrange_dn" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.pbrange_up" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.playmode" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.polylimit" help_url="#scene-select-and-scene-mode"/>
-  <param id="global.scene_mode" help_url="#scene-select-and-scene-mode"/>
-  <param id="scene.send_fx_1" help_url="#scene-output"/>
-  <param id="scene.send_fx_2" help_url="#scene-output"/>
-  <param id="scene.send_fx_3" help_url="#scene-output"/>
-  <param id="scene.send_fx_4" help_url="#scene-output"/>
-  <param id="scene.splitpoint" help_url="#scene-select-and-scene-mode"/>
-  <param id="scene.velocity_sensitivity" help_url="#other-sound-shaping-parameters"/>
-  <param id="scene.volume" help_url="#scene-output"/>
-  <param id="scene.width" help_url="#scene-output"/>
-  <param id="scene.octave" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.pitch" help_url="#other-sound-generation-parameters"/>
-  <param id="scene.portamento" help_url="#other-sound-generation-parameters"/>
+  <param id="filter.balance" help_url="scene-controls/#filter-controls"/>
+  <param id="filter.config" help_url="scene-controls/#filter-controls"/>
+  <param id="filter.f2_link_resonance" help_url="scene-controls/#filter-controls"/>
+  <param id="filter.f2_offset_mode" help_url="scene-controls/#filter-controls"/>
+  <param id="filter.feedback" help_url="scene-controls/#filter-controls"/>
+  <param id="filter.highpass" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="filter.waveshaper_drive" help_url="scene-controls/#waveshaper"/>
+  <param id="filter.waveshaper_type" help_url="scene-controls/#waveshaper"/>
+  <param id="global.active_scene" help_url="header/#scene-select-and-scene-mode"/>
+  <param id="global.character" help_url="header/#fx-bypass-character-global-volume"/>
+  <param id="scene.drift" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.fmdepth" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.fmrouting" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="global.fx1_return" help_url="effects/"/>
+  <param id="global.fx2_return" help_url="effects/"/>
+  <param id="global.fx3_return" help_url="effects/"/>
+  <param id="global.fx4_return" help_url="effects/"/>
+  <param id="global.fx_bypass" help_url="header/#fx-bypass-character-global-volume"/>
+  <param id="global.fx_disable" help_url="effects/"/>
+  <param id="scene.gain" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.keytrack_root" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="global.volume" help_url="header/#fx-bypass-character-global-volume"/>
+  <param id="scene.noise_color" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.pan" help_url="scene-controls/#scene-output"/>
+  <param id="scene.pbrange_dn" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.pbrange_up" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.playmode" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.polylimit" help_url="header/#scene-select-and-scene-mode"/>
+  <param id="global.scene_mode" help_url="header/#scene-select-and-scene-mode"/>
+  <param id="scene.send_fx_1" help_url="scene-controls/#scene-output"/>
+  <param id="scene.send_fx_2" help_url="scene-controls/#scene-output"/>
+  <param id="scene.send_fx_3" help_url="scene-controls/#scene-output"/>
+  <param id="scene.send_fx_4" help_url="scene-controls/#scene-output"/>
+  <param id="scene.splitpoint" help_url="header/#scene-select-and-scene-mode"/>
+  <param id="scene.velocity_sensitivity" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.volume" help_url="scene-controls/#scene-output"/>
+  <param id="scene.width" help_url="scene-controls/#scene-output"/>
+  <param id="scene.octave" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.pitch" help_url="scene-controls/#other-sound-shaping-parameters"/>
+  <param id="scene.portamento" help_url="scene-controls/#other-sound-shaping-parameters"/>
 
   <!-- Params for CG 2 -->
   <param id="osc.keytrack" help_url=""/>
@@ -94,153 +96,153 @@
   <param id="osc.retrigger" help_url=""/>
 
   <!-- special case oscillator params for Classic (0) -->
-  <param id="osc.param_1" type="0" help_url="#classic"/>
-  <param id="osc.param_2" type="0" help_url="#classic"/>
-  <param id="osc.param_3" type="0" help_url="#classic"/>
-  <param id="osc.param_4" type="0" help_url="#classic"/>
-  <param id="osc.param_5" type="0" help_url="#classic"/>
-  <param id="osc.param_6" type="0" help_url="#classic"/>
-  <param id="osc.param_7" type="0" help_url="#classic"/>
+  <param id="osc.param_1" type="0" help_url="technical-reference/#classic"/>
+  <param id="osc.param_2" type="0" help_url="technical-reference/#classic"/>
+  <param id="osc.param_3" type="0" help_url="technical-reference/#classic"/>
+  <param id="osc.param_4" type="0" help_url="technical-reference/#classic"/>
+  <param id="osc.param_5" type="0" help_url="technical-reference/#classic"/>
+  <param id="osc.param_6" type="0" help_url="technical-reference/#classic"/>
+  <param id="osc.param_7" type="0" help_url="technical-reference/#classic"/>
 
   <!-- special case oscillator params for Sine (1) -->
-  <param id="osc.param_1" type="1" help_url="#sine"/>
-  <param id="osc.param_2" type="1" help_url="#sine"/>
-  <param id="osc.param_3" type="1" help_url="#sine"/>
-  <param id="osc.param_4" type="1" help_url="#sine"/>
-  <param id="osc.param_5" type="1" help_url="#sine"/>
-  <param id="osc.param_6" type="1" help_url="#sine"/>
-  <param id="osc.param_7" type="1" help_url="#sine"/>
+  <param id="osc.param_1" type="1" help_url="technical-reference/#sine"/>
+  <param id="osc.param_2" type="1" help_url="technical-reference/#sine"/>
+  <param id="osc.param_3" type="1" help_url="technical-reference/#sine"/>
+  <param id="osc.param_4" type="1" help_url="technical-reference/#sine"/>
+  <param id="osc.param_5" type="1" help_url="technical-reference/#sine"/>
+  <param id="osc.param_6" type="1" help_url="technical-reference/#sine"/>
+  <param id="osc.param_7" type="1" help_url="technical-reference/#sine"/>
 
   <!-- special case oscillator params for Wavetable (2) -->
-  <param id="osc.param_1" type="2" help_url="#wavetable"/>
-  <param id="osc.param_2" type="2" help_url="#wavetable"/>
-  <param id="osc.param_3" type="2" help_url="#wavetable"/>
-  <param id="osc.param_4" type="2" help_url="#wavetable"/>
-  <param id="osc.param_5" type="2" help_url="#wavetable"/>
-  <param id="osc.param_6" type="2" help_url="#wavetable"/>
-  <param id="osc.param_7" type="2" help_url="#wavetable"/>
+  <param id="osc.param_1" type="2" help_url="technical-reference/#wavetable"/>
+  <param id="osc.param_2" type="2" help_url="technical-reference/#wavetable"/>
+  <param id="osc.param_3" type="2" help_url="technical-reference/#wavetable"/>
+  <param id="osc.param_4" type="2" help_url="technical-reference/#wavetable"/>
+  <param id="osc.param_5" type="2" help_url="technical-reference/#wavetable"/>
+  <param id="osc.param_6" type="2" help_url="technical-reference/#wavetable"/>
+  <param id="osc.param_7" type="2" help_url="technical-reference/#wavetable"/>
 
   <!-- special case oscillator params for S&H Noise (3) -->
-  <param id="osc.param_1" type="3" help_url="#sh-noise"/>
-  <param id="osc.param_2" type="3" help_url="#sh-noise"/>
-  <param id="osc.param_3" type="3" help_url="#sh-noise"/>
-  <param id="osc.param_4" type="3" help_url="#sh-noise"/>
-  <param id="osc.param_5" type="3" help_url="#sh-noise"/>
-  <param id="osc.param_6" type="3" help_url="#sh-noise"/>
-  <param id="osc.param_7" type="3" help_url="#sh-noise"/>
+  <param id="osc.param_1" type="3" help_url="technical-reference/#sh-noise"/>
+  <param id="osc.param_2" type="3" help_url="technical-reference/#sh-noise"/>
+  <param id="osc.param_3" type="3" help_url="technical-reference/#sh-noise"/>
+  <param id="osc.param_4" type="3" help_url="technical-reference/#sh-noise"/>
+  <param id="osc.param_5" type="3" help_url="technical-reference/#sh-noise"/>
+  <param id="osc.param_6" type="3" help_url="technical-reference/#sh-noise"/>
+  <param id="osc.param_7" type="3" help_url="technical-reference/#sh-noise"/>
 
   <!-- special case oscillator params for Audio In (4) -->
-  <param id="osc.param_1" type="4" help_url="#audio-input"/>
-  <param id="osc.param_2" type="4" help_url="#audio-input"/>
-  <param id="osc.param_3" type="4" help_url="#audio-input"/>
-  <param id="osc.param_4" type="4" help_url="#audio-input"/>
-  <param id="osc.param_5" type="4" help_url="#audio-input"/>
-  <param id="osc.param_6" type="4" help_url="#audio-input"/>
-  <param id="osc.param_7" type="4" help_url="#audio-input"/>
+  <param id="osc.param_1" type="4" help_url="technical-reference/#audio-input"/>
+  <param id="osc.param_2" type="4" help_url="technical-reference/#audio-input"/>
+  <param id="osc.param_3" type="4" help_url="technical-reference/#audio-input"/>
+  <param id="osc.param_4" type="4" help_url="technical-reference/#audio-input"/>
+  <param id="osc.param_5" type="4" help_url="technical-reference/#audio-input"/>
+  <param id="osc.param_6" type="4" help_url="technical-reference/#audio-input"/>
+  <param id="osc.param_7" type="4" help_url="technical-reference/#audio-input"/>
 
   <!-- special case oscillator params for FM3 (5) -->
-  <param id="osc.param_1" type="5" help_url="#fm3"/>
-  <param id="osc.param_2" type="5" help_url="#fm3"/>
-  <param id="osc.param_3" type="5" help_url="#fm3"/>
-  <param id="osc.param_4" type="5" help_url="#fm3"/>
-  <param id="osc.param_5" type="5" help_url="#fm3"/>
-  <param id="osc.param_6" type="5" help_url="#fm3"/>
-  <param id="osc.param_7" type="5" help_url="#fm3"/>
+  <param id="osc.param_1" type="5" help_url="technical-reference/#fm3"/>
+  <param id="osc.param_2" type="5" help_url="technical-reference/#fm3"/>
+  <param id="osc.param_3" type="5" help_url="technical-reference/#fm3"/>
+  <param id="osc.param_4" type="5" help_url="technical-reference/#fm3"/>
+  <param id="osc.param_5" type="5" help_url="technical-reference/#fm3"/>
+  <param id="osc.param_6" type="5" help_url="technical-reference/#fm3"/>
+  <param id="osc.param_7" type="5" help_url="technical-reference/#fm3"/>
 
   <!-- special case oscillator params for FM2 (6) -->
-  <param id="osc.param_1" type="6" help_url="#fm2"/>
-  <param id="osc.param_2" type="6" help_url="#fm2"/>
-  <param id="osc.param_3" type="6" help_url="#fm2"/>
-  <param id="osc.param_4" type="6" help_url="#fm2"/>
-  <param id="osc.param_5" type="6" help_url="#fm2"/>
-  <param id="osc.param_6" type="6" help_url="#fm2"/>
-  <param id="osc.param_7" type="6" help_url="#fm2"/>
+  <param id="osc.param_1" type="6" help_url="technical-reference/#fm2"/>
+  <param id="osc.param_2" type="6" help_url="technical-reference/#fm2"/>
+  <param id="osc.param_3" type="6" help_url="technical-reference/#fm2"/>
+  <param id="osc.param_4" type="6" help_url="technical-reference/#fm2"/>
+  <param id="osc.param_5" type="6" help_url="technical-reference/#fm2"/>
+  <param id="osc.param_6" type="6" help_url="technical-reference/#fm2"/>
+  <param id="osc.param_7" type="6" help_url="technical-reference/#fm2"/>
 
   <!-- special case oscillator params for Window (7) -->
-  <param id="osc.param_1" type="7" help_url="#window"/>
-  <param id="osc.param_2" type="7" help_url="#window"/>
-  <param id="osc.param_3" type="7" help_url="#window"/>
-  <param id="osc.param_4" type="7" help_url="#window"/>
-  <param id="osc.param_5" type="7" help_url="#window"/>
-  <param id="osc.param_6" type="7" help_url="#window"/>
-  <param id="osc.param_7" type="7" help_url="#window"/>
+  <param id="osc.param_1" type="7" help_url="technical-reference/#window"/>
+  <param id="osc.param_2" type="7" help_url="technical-reference/#window"/>
+  <param id="osc.param_3" type="7" help_url="technical-reference/#window"/>
+  <param id="osc.param_4" type="7" help_url="technical-reference/#window"/>
+  <param id="osc.param_5" type="7" help_url="technical-reference/#window"/>
+  <param id="osc.param_6" type="7" help_url="technical-reference/#window"/>
+  <param id="osc.param_7" type="7" help_url="technical-reference/#window"/>
 
   <!-- special case oscillator params for Modern (8) -->
-  <param id="osc.param_1" type="8" help_url="#modern"/>
-  <param id="osc.param_2" type="8" help_url="#modern"/>
-  <param id="osc.param_3" type="8" help_url="#modern"/>
-  <param id="osc.param_4" type="8" help_url="#modern"/>
-  <param id="osc.param_5" type="8" help_url="#modern"/>
-  <param id="osc.param_6" type="8" help_url="#modern"/>
-  <param id="osc.param_7" type="8" help_url="#modern"/>
+  <param id="osc.param_1" type="8" help_url="technical-reference/#modern"/>
+  <param id="osc.param_2" type="8" help_url="technical-reference/#modern"/>
+  <param id="osc.param_3" type="8" help_url="technical-reference/#modern"/>
+  <param id="osc.param_4" type="8" help_url="technical-reference/#modern"/>
+  <param id="osc.param_5" type="8" help_url="technical-reference/#modern"/>
+  <param id="osc.param_6" type="8" help_url="technical-reference/#modern"/>
+  <param id="osc.param_7" type="8" help_url="technical-reference/#modern"/>
 
   <!-- special case oscillator params for String (9) -->
-  <param id="osc.param_1" type="9" help_url="#string"/>
-  <param id="osc.param_2" type="9" help_url="#string"/>
-  <param id="osc.param_3" type="9" help_url="#string"/>
-  <param id="osc.param_4" type="9" help_url="#string"/>
-  <param id="osc.param_5" type="9" help_url="#string"/>
-  <param id="osc.param_6" type="9" help_url="#string"/>
-  <param id="osc.param_7" type="9" help_url="#string"/>
+  <param id="osc.param_1" type="9" help_url="technical-reference/#string"/>
+  <param id="osc.param_2" type="9" help_url="technical-reference/#string"/>
+  <param id="osc.param_3" type="9" help_url="technical-reference/#string"/>
+  <param id="osc.param_4" type="9" help_url="technical-reference/#string"/>
+  <param id="osc.param_5" type="9" help_url="technical-reference/#string"/>
+  <param id="osc.param_6" type="9" help_url="technical-reference/#string"/>
+  <param id="osc.param_7" type="9" help_url="technical-reference/#string"/>
 
   <!-- special case oscillator params for Twist (10) -->
-  <param id="osc.param_1" type="10" help_url="#twist"/>
-  <param id="osc.param_2" type="10" help_url="#twist"/>
-  <param id="osc.param_3" type="10" help_url="#twist"/>
-  <param id="osc.param_4" type="10" help_url="#twist"/>
-  <param id="osc.param_5" type="10" help_url="#twist"/>
-  <param id="osc.param_6" type="10" help_url="#twist"/>
-  <param id="osc.param_7" type="10" help_url="#twist"/>
+  <param id="osc.param_1" type="10" help_url="technical-reference/#twist"/>
+  <param id="osc.param_2" type="10" help_url="technical-reference/#twist"/>
+  <param id="osc.param_3" type="10" help_url="technical-reference/#twist"/>
+  <param id="osc.param_4" type="10" help_url="technical-reference/#twist"/>
+  <param id="osc.param_5" type="10" help_url="technical-reference/#twist"/>
+  <param id="osc.param_6" type="10" help_url="technical-reference/#twist"/>
+  <param id="osc.param_7" type="10" help_url="technical-reference/#twist"/>
 
   <!-- special case oscillator params for Alias (11) -->
-  <param id="osc.param_1" type="11" help_url="#alias"/>
-  <param id="osc.param_2" type="11" help_url="#alias"/>
-  <param id="osc.param_3" type="11" help_url="#alias"/>
-  <param id="osc.param_4" type="11" help_url="#alias"/>
-  <param id="osc.param_5" type="11" help_url="#alias"/>
-  <param id="osc.param_6" type="11" help_url="#alias"/>
-  <param id="osc.param_7" type="11" help_url="#alias"/>
+  <param id="osc.param_1" type="11" help_url="technical-reference/#alias"/>
+  <param id="osc.param_2" type="11" help_url="technical-reference/#alias"/>
+  <param id="osc.param_3" type="11" help_url="technical-reference/#alias"/>
+  <param id="osc.param_4" type="11" help_url="technical-reference/#alias"/>
+  <param id="osc.param_5" type="11" help_url="technical-reference/#alias"/>
+  <param id="osc.param_6" type="11" help_url="technical-reference/#alias"/>
+  <param id="osc.param_7" type="11" help_url="technical-reference/#alias"/>
 
   <!-- Params for CG 3 -->
-  <param id="mix.level_noise" help_url="#mixer-channels"/>
-  <param id="mix.level_o1" help_url="#mixer-channels"/>
-  <param id="mix.level_o2" help_url="#mixer-channels"/>
-  <param id="mix.level_o3" help_url="#mixer-channels"/>
+  <param id="mix.level_noise" help_url="scene-controls/#mixer-channels"/>
+  <param id="mix.level_o1" help_url="scene-controls/#mixer-channels"/>
+  <param id="mix.level_o2" help_url="scene-controls/#mixer-channels"/>
+  <param id="mix.level_o3" help_url="scene-controls/#mixer-channels"/>
   <param id="mix.level_prefiltergain" help_url=""/>
-  <param id="mix.level_ring12" help_url="#mixer-channels"/>
-  <param id="mix.level_ring23" help_url="#mixer-channels"/>
-  <param id="mix.mute_noise" help_url="#channel-parameters"/>
-  <param id="mix.mute_o1" help_url="#channel-parameters"/>
-  <param id="mix.mute_o2" help_url="#channel-parameters"/>
-  <param id="mix.mute_o3" help_url="#channel-parameters"/>
-  <param id="mix.mute_ring12" help_url="#channel-parameters"/>
-  <param id="mix.mute_ring23" help_url="#channel-parameters"/>
-  <param id="mix.route_noise" help_url="#channel-parameters"/>
-  <param id="mix.route_o1" help_url="#channel-parameters"/>
-  <param id="mix.route_o2" help_url="#channel-parameters"/>
-  <param id="mix.route_o3" help_url="#channel-parameters"/>
-  <param id="mix.route_ring12" help_url="#channel-parameters"/>
-  <param id="mix.route_ring23" help_url="#channel-parameters"/>
-  <param id="mix.solo_noise" help_url="#channel-parameters"/>
-  <param id="mix.solo_o1" help_url="#channel-parameters"/>
-  <param id="mix.solo_o2" help_url="#channel-parameters"/>
-  <param id="mix.solo_o3" help_url="#channel-parameters"/>
-  <param id="mix.solo_ring12" help_url="#channel-parameters"/>
-  <param id="mix.solo_ring23" help_url="#channel-parameters"/>
+  <param id="mix.level_ring12" help_url="scene-controls/#mixer-channels"/>
+  <param id="mix.level_ring23" help_url="scene-controls/#mixer-channels"/>
+  <param id="mix.mute_noise" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.mute_o1" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.mute_o2" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.mute_o3" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.mute_ring12" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.mute_ring23" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.route_noise" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.route_o1" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.route_o2" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.route_o3" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.route_ring12" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.route_ring23" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.solo_noise" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.solo_o1" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.solo_o2" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.solo_o3" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.solo_ring12" help_url="scene-controls/#channel-parameters"/>
+  <param id="mix.solo_ring23" help_url="scene-controls/#channel-parameters"/>
 
   <!-- Params for CG 4 -->
   <param id="filter.cutoff_1" help_url=""/>
   <param id="filter.cutoff_2" help_url=""/>
-  <param id="filter.envmod_1" help_url="#envelope-generators"/>
-  <param id="filter.envmod_2" help_url="#envelope-generators"/>
+  <param id="filter.envmod_1" help_url="scene-controls/#envelope-generators"/>
+  <param id="filter.envmod_2" help_url="scene-controls/#envelope-generators"/>
   <param id="filter.keytrack_1" help_url=""/>
   <param id="filter.keytrack_2" help_url=""/>
   <param id="filter.resonance_1" help_url=""/>
   <param id="filter.resonance_2" help_url=""/>
-  <param id="filter.subtype_1" help_url="#filters"/>
-  <param id="filter.subtype_2" help_url="#filters"/>
-  <param id="filter.type_1" help_url="#filters"/>
-  <param id="filter.type_2" help_url="#filters"/>
+  <param id="filter.subtype_1" help_url="technical-reference/#filters"/>
+  <param id="filter.subtype_2" help_url="technical-reference/#filters"/>
+  <param id="filter.type_1" help_url="technical-reference/#filters"/>
+  <param id="filter.type_2" help_url="technical-reference/#filters"/>
 
   <!-- Params for CG 5 -->
   <param id="aeg.attack" help_url=""/>
@@ -261,19 +263,19 @@
   <param id="feg.sustain" help_url=""/>
 
   <!-- Params for CG 6 -->
-  <param id="lfo.amplitude" help_url="#parameters"/>
-  <param id="lfo.attack" help_url="#lfo-envelope-generator"/>
-  <param id="lfo.decay" help_url="#lfo-envelope-generator"/>
-  <param id="lfo.deform" help_url="#parameters"/>
-  <param id="lfo.delay" help_url="#lfo-envelope-generator"/>
-  <param id="lfo.hold" help_url="#lfo-envelope-generator"/>
-  <param id="lfo.phase" help_url="#parameters"/>
-  <param id="lfo.rate" help_url="#parameters"/>
-  <param id="lfo.release" help_url="#lfo-envelope-generator"/>
-  <param id="lfo.shape" help_url="#lfos"/>
-  <param id="lfo.sustain" help_url="#lfo-envelope-generator"/>
-  <param id="lfo.trigger_mode" help_url="#parameters"/>
-  <param id="lfo.unipolar" help_url="#parameters"/>
+  <param id="lfo.amplitude" help_url="modulation-routing/#parameters"/>
+  <param id="lfo.attack" help_url="modulation-routing/#lfo-envelope-generator"/>
+  <param id="lfo.decay" help_url="modulation-routing/#lfo-envelope-generator"/>
+  <param id="lfo.deform" help_url="modulation-routing/#parameters"/>
+  <param id="lfo.delay" help_url="modulation-routing/#lfo-envelope-generator"/>
+  <param id="lfo.hold" help_url="modulation-routing/#lfo-envelope-generator"/>
+  <param id="lfo.phase" help_url="modulation-routing/#parameters"/>
+  <param id="lfo.rate" help_url="modulation-routing/#parameters"/>
+  <param id="lfo.release" help_url="modulation-routing/#lfo-envelope-generator"/>
+  <param id="lfo.shape" help_url="modulation-routing/#lfos"/>
+  <param id="lfo.sustain" help_url="modulation-routing/#lfo-envelope-generator"/>
+  <param id="lfo.trigger_mode" help_url="modulation-routing/#parameters"/>
+  <param id="lfo.unipolar" help_url="modulation-routing/#parameters"/>
 
   <!-- Params for CG 7 -->
   <param id="fx.type" help_url=""/>
@@ -291,380 +293,380 @@
   <param id="fx.param_12" help_url=""/>
 
   <!-- special case FX params for Delay (1) -->
-  <param id="fx.param_1" type="1" help_url="#delay"/>
-  <param id="fx.param_2" type="1" help_url="#delay"/>
-  <param id="fx.param_3" type="1" help_url="#delay"/>
-  <param id="fx.param_4" type="1" help_url="#delay"/>
-  <param id="fx.param_5" type="1" help_url="#delay"/>
-  <param id="fx.param_6" type="1" help_url="#delay"/>
-  <param id="fx.param_7" type="1" help_url="#delay"/>
-  <param id="fx.param_8" type="1" help_url="#delay"/>
-  <param id="fx.param_9" type="1" help_url="#delay"/>
-  <param id="fx.param_10" type="1" help_url="#delay"/>
-  <param id="fx.param_11" type="1" help_url="#delay"/>
-  <param id="fx.param_12" type="1" help_url="#delay"/>
+  <param id="fx.param_1" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_2" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_3" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_4" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_5" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_6" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_7" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_8" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_9" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_10" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_11" type="1" help_url="technical-reference/#delay"/>
+  <param id="fx.param_12" type="1" help_url="technical-reference/#delay"/>
 
   <!-- special case FX params for Reverb 1 (2) -->
-  <param id="fx.param_1" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_2" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_3" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_4" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_5" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_6" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_7" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_8" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_9" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_10" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_11" type="2" help_url="#reverb-1"/>
-  <param id="fx.param_12" type="2" help_url="#reverb-1"/>
+  <param id="fx.param_1" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_2" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_3" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_4" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_5" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_6" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_7" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_8" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_9" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_10" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_11" type="2" help_url="technical-reference/#reverb-1"/>
+  <param id="fx.param_12" type="2" help_url="technical-reference/#reverb-1"/>
 
   <!-- special case FX params for Phaser (3) -->
-  <param id="fx.param_1" type="3" help_url="#phaser"/>
-  <param id="fx.param_2" type="3" help_url="#phaser"/>
-  <param id="fx.param_3" type="3" help_url="#phaser"/>
-  <param id="fx.param_4" type="3" help_url="#phaser"/>
-  <param id="fx.param_5" type="3" help_url="#phaser"/>
-  <param id="fx.param_6" type="3" help_url="#phaser"/>
-  <param id="fx.param_7" type="3" help_url="#phaser"/>
-  <param id="fx.param_8" type="3" help_url="#phaser"/>
-  <param id="fx.param_9" type="3" help_url="#phaser"/>
-  <param id="fx.param_10" type="3" help_url="#phaser"/>
-  <param id="fx.param_11" type="3" help_url="#phaser"/>
-  <param id="fx.param_12" type="3" help_url="#phaser"/>
+  <param id="fx.param_1" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_2" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_3" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_4" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_5" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_6" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_7" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_8" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_9" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_10" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_11" type="3" help_url="technical-reference/#phaser"/>
+  <param id="fx.param_12" type="3" help_url="technical-reference/#phaser"/>
 
   <!-- special case FX params for Rotary Speaker (4) -->
-  <param id="fx.param_1" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_2" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_3" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_4" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_5" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_6" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_7" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_8" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_9" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_10" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_11" type="4" help_url="#rotary-speaker"/>
-  <param id="fx.param_12" type="4" help_url="#rotary-speaker"/>
+  <param id="fx.param_1" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_2" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_3" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_4" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_5" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_6" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_7" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_8" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_9" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_10" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_11" type="4" help_url="technical-reference/#rotary-speaker"/>
+  <param id="fx.param_12" type="4" help_url="technical-reference/#rotary-speaker"/>
 
   <!-- special case FX params for Distortion (5) -->
-  <param id="fx.param_1" type="5" help_url="#distortion"/>
-  <param id="fx.param_2" type="5" help_url="#distortion"/>
-  <param id="fx.param_3" type="5" help_url="#distortion"/>
-  <param id="fx.param_4" type="5" help_url="#distortion"/>
-  <param id="fx.param_5" type="5" help_url="#distortion"/>
-  <param id="fx.param_6" type="5" help_url="#distortion"/>
-  <param id="fx.param_7" type="5" help_url="#distortion"/>
-  <param id="fx.param_8" type="5" help_url="#distortion"/>
-  <param id="fx.param_9" type="5" help_url="#distortion"/>
-  <param id="fx.param_10" type="5" help_url="#distortion"/>
-  <param id="fx.param_11" type="5" help_url="#distortion"/>
-  <param id="fx.param_12" type="5" help_url="#distortion"/>
+  <param id="fx.param_1" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_2" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_3" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_4" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_5" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_6" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_7" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_8" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_9" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_10" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_11" type="5" help_url="technical-reference/#distortion"/>
+  <param id="fx.param_12" type="5" help_url="technical-reference/#distortion"/>
 
   <!-- special case FX params for EQ (6) -->
-  <param id="fx.param_1" type="6" help_url="#eq"/>
-  <param id="fx.param_2" type="6" help_url="#eq"/>
-  <param id="fx.param_3" type="6" help_url="#eq"/>
-  <param id="fx.param_4" type="6" help_url="#eq"/>
-  <param id="fx.param_5" type="6" help_url="#eq"/>
-  <param id="fx.param_6" type="6" help_url="#eq"/>
-  <param id="fx.param_7" type="6" help_url="#eq"/>
-  <param id="fx.param_8" type="6" help_url="#eq"/>
-  <param id="fx.param_9" type="6" help_url="#eq"/>
-  <param id="fx.param_10" type="6" help_url="#eq"/>
-  <param id="fx.param_11" type="6" help_url="#eq"/>
-  <param id="fx.param_12" type="6" help_url="#eq"/>
+  <param id="fx.param_1" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_2" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_3" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_4" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_5" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_6" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_7" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_8" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_9" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_10" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_11" type="6" help_url="technical-reference/#eq"/>
+  <param id="fx.param_12" type="6" help_url="technical-reference/#eq"/>
 
   <!-- special case FX params for Frequency Shifter (7) -->
-  <param id="fx.param_1" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_2" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_3" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_4" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_5" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_6" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_7" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_8" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_9" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_10" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_11" type="7" help_url="#frequency-shifter"/>
-  <param id="fx.param_12" type="7" help_url="#frequency-shifter"/>
+  <param id="fx.param_1" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_2" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_3" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_4" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_5" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_6" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_7" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_8" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_9" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_10" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_11" type="7" help_url="technical-reference/#frequency-shifter"/>
+  <param id="fx.param_12" type="7" help_url="technical-reference/#frequency-shifter"/>
 
   <!-- special case FX params for Conditioner (8) -->
-  <param id="fx.param_1" type="8" help_url="#conditioner"/>
-  <param id="fx.param_2" type="8" help_url="#conditioner"/>
-  <param id="fx.param_3" type="8" help_url="#conditioner"/>
-  <param id="fx.param_4" type="8" help_url="#conditioner"/>
-  <param id="fx.param_5" type="8" help_url="#conditioner"/>
-  <param id="fx.param_6" type="8" help_url="#conditioner"/>
-  <param id="fx.param_7" type="8" help_url="#conditioner"/>
-  <param id="fx.param_8" type="8" help_url="#conditioner"/>
-  <param id="fx.param_9" type="8" help_url="#conditioner"/>
-  <param id="fx.param_10" type="8" help_url="#conditioner"/>
-  <param id="fx.param_11" type="8" help_url="#conditioner"/>
-  <param id="fx.param_12" type="8" help_url="#conditioner"/>
+  <param id="fx.param_1" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_2" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_3" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_4" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_5" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_6" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_7" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_8" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_9" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_10" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_11" type="8" help_url="technical-reference/#conditioner"/>
+  <param id="fx.param_12" type="8" help_url="technical-reference/#conditioner"/>
 
   <!-- special case FX params for Chorus (9) -->
-  <param id="fx.param_1" type="9" help_url="#chorus"/>
-  <param id="fx.param_2" type="9" help_url="#chorus"/>
-  <param id="fx.param_3" type="9" help_url="#chorus"/>
-  <param id="fx.param_4" type="9" help_url="#chorus"/>
-  <param id="fx.param_5" type="9" help_url="#chorus"/>
-  <param id="fx.param_6" type="9" help_url="#chorus"/>
-  <param id="fx.param_7" type="9" help_url="#chorus"/>
-  <param id="fx.param_8" type="9" help_url="#chorus"/>
-  <param id="fx.param_9" type="9" help_url="#chorus"/>
-  <param id="fx.param_10" type="9" help_url="#chorus"/>
-  <param id="fx.param_11" type="9" help_url="#chorus"/>
-  <param id="fx.param_12" type="9" help_url="#chorus"/>
+  <param id="fx.param_1" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_2" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_3" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_4" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_5" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_6" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_7" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_8" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_9" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_10" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_11" type="9" help_url="technical-reference/#chorus"/>
+  <param id="fx.param_12" type="9" help_url="technical-reference/#chorus"/>
 
   <!-- special case FX params for Vocoder (10) -->
-  <param id="fx.param_1" type="10" help_url="#vocoder"/>
-  <param id="fx.param_2" type="10" help_url="#vocoder"/>
-  <param id="fx.param_3" type="10" help_url="#vocoder"/>
-  <param id="fx.param_4" type="10" help_url="#vocoder"/>
-  <param id="fx.param_5" type="10" help_url="#vocoder"/>
-  <param id="fx.param_6" type="10" help_url="#vocoder"/>
-  <param id="fx.param_7" type="10" help_url="#vocoder"/>
-  <param id="fx.param_8" type="10" help_url="#vocoder"/>
-  <param id="fx.param_9" type="10" help_url="#vocoder"/>
-  <param id="fx.param_10" type="10" help_url="#vocoder"/>
-  <param id="fx.param_11" type="10" help_url="#vocoder"/>
-  <param id="fx.param_12" type="10" help_url="#vocoder"/>
+  <param id="fx.param_1" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_2" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_3" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_4" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_5" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_6" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_7" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_8" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_9" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_10" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_11" type="10" help_url="technical-reference/#vocoder"/>
+  <param id="fx.param_12" type="10" help_url="technical-reference/#vocoder"/>
 
   <!-- special case FX params for Reverb 2 (11) -->
-  <param id="fx.param_1" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_2" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_3" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_4" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_5" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_6" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_7" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_8" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_9" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_10" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_11" type="11" help_url="#reverb-2"/>
-  <param id="fx.param_12" type="11" help_url="#reverb-2"/>
+  <param id="fx.param_1" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_2" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_3" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_4" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_5" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_6" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_7" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_8" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_9" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_10" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_11" type="11" help_url="technical-reference/#reverb-2"/>
+  <param id="fx.param_12" type="11" help_url="technical-reference/#reverb-2"/>
 
   <!-- special case FX params for Flanger (12) -->
-  <param id="fx.param_1" type="12" help_url="#flanger"/>
-  <param id="fx.param_2" type="12" help_url="#flanger"/>
-  <param id="fx.param_3" type="12" help_url="#flanger"/>
-  <param id="fx.param_4" type="12" help_url="#flanger"/>
-  <param id="fx.param_5" type="12" help_url="#flanger"/>
-  <param id="fx.param_6" type="12" help_url="#flanger"/>
-  <param id="fx.param_7" type="12" help_url="#flanger"/>
-  <param id="fx.param_8" type="12" help_url="#flanger"/>
-  <param id="fx.param_9" type="12" help_url="#flanger"/>
-  <param id="fx.param_10" type="12" help_url="#flanger"/>
-  <param id="fx.param_11" type="12" help_url="#flanger"/>
-  <param id="fx.param_12" type="12" help_url="#flanger"/>
+  <param id="fx.param_1" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_2" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_3" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_4" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_5" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_6" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_7" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_8" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_9" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_10" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_11" type="12" help_url="technical-reference/#flanger"/>
+  <param id="fx.param_12" type="12" help_url="technical-reference/#flanger"/>
 
   <!-- special case FX params for Ring Modulator (13) -->
-  <param id="fx.param_1" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_2" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_3" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_4" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_5" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_6" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_7" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_8" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_9" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_10" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_11" type="13" help_url="#ring-modulator"/>
-  <param id="fx.param_12" type="13" help_url="#ring-modulator"/>
+  <param id="fx.param_1" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_2" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_3" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_4" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_5" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_6" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_7" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_8" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_9" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_10" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_11" type="13" help_url="technical-reference/#ring-modulator"/>
+  <param id="fx.param_12" type="13" help_url="technical-reference/#ring-modulator"/>
 
   <!-- special case FX params for Ring Modulator (14) -->
-  <param id="fx.param_1" type="14" help_url="#airwindows"/>
-  <param id="fx.param_2" type="14" help_url="#airwindows"/>
-  <param id="fx.param_3" type="14" help_url="#airwindows"/>
-  <param id="fx.param_4" type="14" help_url="#airwindows"/>
-  <param id="fx.param_5" type="14" help_url="#airwindows"/>
-  <param id="fx.param_6" type="14" help_url="#airwindows"/>
-  <param id="fx.param_7" type="14" help_url="#airwindows"/>
-  <param id="fx.param_8" type="14" help_url="#airwindows"/>
-  <param id="fx.param_9" type="14" help_url="#airwindows"/>
-  <param id="fx.param_10" type="14" help_url="#airwindows"/>
-  <param id="fx.param_11" type="14" help_url="#airwindows"/>
-  <param id="fx.param_12" type="14" help_url="#airwindows"/>
+  <param id="fx.param_1" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_2" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_3" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_4" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_5" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_6" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_7" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_8" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_9" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_10" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_11" type="14" help_url="technical-reference/#airwindows"/>
+  <param id="fx.param_12" type="14" help_url="technical-reference/#airwindows"/>
 
   <!-- special case FX params for Neuron (15) -->
-  <param id="fx.param_1" type="15" help_url="#neuron"/>
-  <param id="fx.param_2" type="15" help_url="#neuron"/>
-  <param id="fx.param_3" type="15" help_url="#neuron"/>
-  <param id="fx.param_4" type="15" help_url="#neuron"/>
-  <param id="fx.param_5" type="15" help_url="#neuron"/>
-  <param id="fx.param_6" type="15" help_url="#neuron"/>
-  <param id="fx.param_7" type="15" help_url="#neuron"/>
-  <param id="fx.param_8" type="15" help_url="#neuron"/>
-  <param id="fx.param_9" type="15" help_url="#neuron"/>
-  <param id="fx.param_10" type="15" help_url="#neuron"/>
-  <param id="fx.param_11" type="15" help_url="#neuron"/>
-  <param id="fx.param_12" type="15" help_url="#neuron"/>
+  <param id="fx.param_1" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_2" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_3" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_4" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_5" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_6" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_7" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_8" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_9" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_10" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_11" type="15" help_url="technical-reference/#neuron"/>
+  <param id="fx.param_12" type="15" help_url="technical-reference/#neuron"/>
 
   <!-- special case FX params for Graphic EQ (16) -->
-  <param id="fx.param_1" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_2" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_3" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_4" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_5" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_6" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_7" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_8" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_9" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_10" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_11" type="16" help_url="#graphic-eq"/>
-  <param id="fx.param_12" type="16" help_url="#graphic-eq"/>
+  <param id="fx.param_1" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_2" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_3" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_4" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_5" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_6" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_7" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_8" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_9" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_10" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_11" type="16" help_url="technical-reference/#graphic-eq"/>
+  <param id="fx.param_12" type="16" help_url="technical-reference/#graphic-eq"/>
 
   <!-- special case FX params for Resonator (17) -->
-  <param id="fx.param_1" type="17" help_url="#resonator"/>
-  <param id="fx.param_2" type="17" help_url="#resonator"/>
-  <param id="fx.param_3" type="17" help_url="#resonator"/>
-  <param id="fx.param_4" type="17" help_url="#resonator"/>
-  <param id="fx.param_5" type="17" help_url="#resonator"/>
-  <param id="fx.param_6" type="17" help_url="#resonator"/>
-  <param id="fx.param_7" type="17" help_url="#resonator"/>
-  <param id="fx.param_8" type="17" help_url="#resonator"/>
-  <param id="fx.param_9" type="17" help_url="#resonator"/>
-  <param id="fx.param_10" type="17" help_url="#resonator"/>
-  <param id="fx.param_11" type="17" help_url="#resonator"/>
-  <param id="fx.param_12" type="17" help_url="#resonator"/>
+  <param id="fx.param_1" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_2" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_3" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_4" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_5" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_6" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_7" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_8" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_9" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_10" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_11" type="17" help_url="technical-reference/#resonator"/>
+  <param id="fx.param_12" type="17" help_url="technical-reference/#resonator"/>
 
   <!-- special case FX params for CHOW (18) -->
-  <param id="fx.param_1" type="18" help_url="#chow"/>
-  <param id="fx.param_2" type="18" help_url="#chow"/>
-  <param id="fx.param_3" type="18" help_url="#chow"/>
-  <param id="fx.param_4" type="18" help_url="#chow"/>
-  <param id="fx.param_5" type="18" help_url="#chow"/>
-  <param id="fx.param_6" type="18" help_url="#chow"/>
-  <param id="fx.param_7" type="18" help_url="#chow"/>
-  <param id="fx.param_8" type="18" help_url="#chow"/>
-  <param id="fx.param_9" type="18" help_url="#chow"/>
-  <param id="fx.param_10" type="18" help_url="#chow"/>
-  <param id="fx.param_11" type="18" help_url="#chow"/>
-  <param id="fx.param_12" type="18" help_url="#chow"/>
+  <param id="fx.param_1" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_2" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_3" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_4" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_5" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_6" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_7" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_8" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_9" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_10" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_11" type="18" help_url="technical-reference/#chow"/>
+  <param id="fx.param_12" type="18" help_url="technical-reference/#chow"/>
 
   <!-- special case FX params for Exciter (19) -->
-  <param id="fx.param_1" type="19" help_url="#exciter"/>
-  <param id="fx.param_2" type="19" help_url="#exciter"/>
-  <param id="fx.param_3" type="19" help_url="#exciter"/>
-  <param id="fx.param_4" type="19" help_url="#exciter"/>
-  <param id="fx.param_5" type="19" help_url="#exciter"/>
-  <param id="fx.param_6" type="19" help_url="#exciter"/>
-  <param id="fx.param_7" type="19" help_url="#exciter"/>
-  <param id="fx.param_8" type="19" help_url="#exciter"/>
-  <param id="fx.param_9" type="19" help_url="#exciter"/>
-  <param id="fx.param_10" type="19" help_url="#exciter"/>
-  <param id="fx.param_11" type="19" help_url="#exciter"/>
-  <param id="fx.param_12" type="19" help_url="#exciter"/>
+  <param id="fx.param_1" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_2" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_3" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_4" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_5" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_6" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_7" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_8" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_9" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_10" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_11" type="19" help_url="technical-reference/#exciter"/>
+  <param id="fx.param_12" type="19" help_url="technical-reference/#exciter"/>
 
   <!-- special case FX params for Ensemble (20) -->
-  <param id="fx.param_1" type="20" help_url="#ensemble"/>
-  <param id="fx.param_2" type="20" help_url="#ensemble"/>
-  <param id="fx.param_3" type="20" help_url="#ensemble"/>
-  <param id="fx.param_4" type="20" help_url="#ensemble"/>
-  <param id="fx.param_5" type="20" help_url="#ensemble"/>
-  <param id="fx.param_6" type="20" help_url="#ensemble"/>
-  <param id="fx.param_7" type="20" help_url="#ensemble"/>
-  <param id="fx.param_8" type="20" help_url="#ensemble"/>
-  <param id="fx.param_9" type="20" help_url="#ensemble"/>
-  <param id="fx.param_10" type="20" help_url="#ensemble"/>
-  <param id="fx.param_11" type="20" help_url="#ensemble"/>
-  <param id="fx.param_12" type="20" help_url="#ensemble"/>
+  <param id="fx.param_1" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_2" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_3" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_4" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_5" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_6" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_7" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_8" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_9" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_10" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_11" type="20" help_url="technical-reference/#ensemble"/>
+  <param id="fx.param_12" type="20" help_url="technical-reference/#ensemble"/>
 
   <!-- special case FX params for Combulator (21) -->
-  <param id="fx.param_1" type="21" help_url="#combulator"/>
-  <param id="fx.param_2" type="21" help_url="#combulator"/>
-  <param id="fx.param_3" type="21" help_url="#combulator"/>
-  <param id="fx.param_4" type="21" help_url="#combulator"/>
-  <param id="fx.param_5" type="21" help_url="#combulator"/>
-  <param id="fx.param_6" type="21" help_url="#combulator"/>
-  <param id="fx.param_7" type="21" help_url="#combulator"/>
-  <param id="fx.param_8" type="21" help_url="#combulator"/>
-  <param id="fx.param_9" type="21" help_url="#combulator"/>
-  <param id="fx.param_10" type="21" help_url="#combulator"/>
-  <param id="fx.param_11" type="21" help_url="#combulator"/>
-  <param id="fx.param_12" type="21" help_url="#combulator"/>
+  <param id="fx.param_1" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_2" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_3" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_4" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_5" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_6" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_7" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_8" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_9" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_10" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_11" type="21" help_url="technical-reference/#combulator"/>
+  <param id="fx.param_12" type="21" help_url="technical-reference/#combulator"/>
 
   <!-- special case FX params for Nimbus (22) -->
-  <param id="fx.param_1" type="22" help_url="#nimbus"/>
-  <param id="fx.param_2" type="22" help_url="#nimbus"/>
-  <param id="fx.param_3" type="22" help_url="#nimbus"/>
-  <param id="fx.param_4" type="22" help_url="#nimbus"/>
-  <param id="fx.param_5" type="22" help_url="#nimbus"/>
-  <param id="fx.param_6" type="22" help_url="#nimbus"/>
-  <param id="fx.param_7" type="22" help_url="#nimbus"/>
-  <param id="fx.param_8" type="22" help_url="#nimbus"/>
-  <param id="fx.param_9" type="22" help_url="#nimbus"/>
-  <param id="fx.param_10" type="22" help_url="#nimbus"/>
-  <param id="fx.param_11" type="22" help_url="#nimbus"/>
-  <param id="fx.param_12" type="22" help_url="#nimbus"/>
+  <param id="fx.param_1" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_2" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_3" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_4" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_5" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_6" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_7" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_8" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_9" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_10" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_11" type="22" help_url="technical-reference/#nimbus"/>
+  <param id="fx.param_12" type="22" help_url="technical-reference/#nimbus"/>
 
   <!-- special case FX params for Tape (23) -->
-  <param id="fx.param_1" type="23" help_url="#tape"/>
-  <param id="fx.param_2" type="23" help_url="#tape"/>
-  <param id="fx.param_3" type="23" help_url="#tape"/>
-  <param id="fx.param_4" type="23" help_url="#tape"/>
-  <param id="fx.param_5" type="23" help_url="#tape"/>
-  <param id="fx.param_6" type="23" help_url="#tape"/>
-  <param id="fx.param_7" type="23" help_url="#tape"/>
-  <param id="fx.param_8" type="23" help_url="#tape"/>
-  <param id="fx.param_9" type="23" help_url="#tape"/>
-  <param id="fx.param_10" type="23" help_url="#tape"/>
-  <param id="fx.param_11" type="23" help_url="#tape"/>
-  <param id="fx.param_12" type="23" help_url="#tape"/>
+  <param id="fx.param_1" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_2" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_3" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_4" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_5" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_6" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_7" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_8" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_9" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_10" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_11" type="23" help_url="technical-reference/#tape"/>
+  <param id="fx.param_12" type="23" help_url="technical-reference/#tape"/>
 
   <!-- special case FX params for Treemonster (24) -->
-  <param id="fx.param_1" type="24" help_url="#treemonster"/>
-  <param id="fx.param_2" type="24" help_url="#treemonster"/>
-  <param id="fx.param_3" type="24" help_url="#treemonster"/>
-  <param id="fx.param_4" type="24" help_url="#treemonster"/>
-  <param id="fx.param_5" type="24" help_url="#treemonster"/>
-  <param id="fx.param_6" type="24" help_url="#treemonster"/>
-  <param id="fx.param_7" type="24" help_url="#treemonster"/>
-  <param id="fx.param_8" type="24" help_url="#treemonster"/>
-  <param id="fx.param_9" type="24" help_url="#treemonster"/>
-  <param id="fx.param_10" type="24" help_url="#treemonster"/>
-  <param id="fx.param_11" type="24" help_url="#treemonster"/>
-  <param id="fx.param_12" type="24" help_url="#treemonster"/>
+  <param id="fx.param_1" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_2" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_3" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_4" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_5" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_6" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_7" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_8" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_9" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_10" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_11" type="24" help_url="technical-reference/#treemonster"/>
+  <param id="fx.param_12" type="24" help_url="technical-reference/#treemonster"/>
 
   <!-- special case FX params for Waveshaper (25) -->
-  <param id="fx.param_1" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_2" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_3" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_4" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_5" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_6" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_7" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_8" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_9" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_10" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_11" type="25" help_url="#waveshaper-1"/>
-  <param id="fx.param_12" type="25" help_url="#waveshaper-1"/>
+  <param id="fx.param_1" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_2" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_3" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_4" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_5" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_6" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_7" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_8" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_9" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_10" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_11" type="25" help_url="technical-reference/#waveshaper"/>
+  <param id="fx.param_12" type="25" help_url="technical-reference/#waveshaper"/>
 
   <!-- special case FX params for Mid-Side Tool (26) -->
-  <param id="fx.param_1" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_2" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_3" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_4" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_5" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_6" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_7" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_8" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_9" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_10" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_11" type="26" help_url="#mid-side-tool"/>
-  <param id="fx.param_12" type="26" help_url="#mid-side-tool"/>
+  <param id="fx.param_1" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_2" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_3" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_4" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_5" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_6" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_7" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_8" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_9" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_10" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_11" type="26" help_url="technical-reference/#mid-side-tool"/>
+  <param id="fx.param_12" type="26" help_url="technical-reference/#mid-side-tool"/>
 
   <!-- special case FX params for Spring Reverb (27) -->
-  <param id="fx.param_1" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_2" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_3" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_4" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_5" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_6" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_7" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_8" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_9" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_10" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_11" type="27" help_url="#spring-reverb"/>
-  <param id="fx.param_12" type="27" help_url="#spring-reverb"/>
+  <param id="fx.param_1" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_2" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_3" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_4" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_5" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_6" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_7" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_8" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_9" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_10" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_11" type="27" help_url="technical-reference/#spring-reverb"/>
+  <param id="fx.param_12" type="27" help_url="technical-reference/#spring-reverb"/>
 </param-doc>

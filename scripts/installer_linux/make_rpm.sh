@@ -89,7 +89,7 @@ Release:    ${RPM_RELEASE}
 BuildArch:  ${ARCH}
 Summary:    Subtractive hybrid synthesizer virtual instrument
 License:    GPLv3+
-URL: https://surge-synthesizer.github.io/
+URL: https://surge-synth-team.org/surge-xt/
 Source: https://github.com/surge-synthesizer/surge
 Provides: vst-plugin
 Group: sound
