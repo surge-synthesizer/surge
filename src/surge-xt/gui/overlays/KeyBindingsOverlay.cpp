@@ -281,9 +281,7 @@ struct KeyBindingsListRow : public juce::Component
 
 struct KeyBindingsViewport : public juce::Viewport
 {
-    KeyBindingsOverlay *overlay;
-
-    explicit KeyBindingsViewport(KeyBindingsOverlay *o) : overlay(o)
+    KeyBindingsViewport()
     {
         // Like juce::ListBox, the viewport itself is not a tab stop; its rows are
         setWantsKeyboardFocus(false);
@@ -401,7 +399,7 @@ KeyBindingsOverlay::KeyBindingsOverlay(SurgeStorage *st, SurgeGUIEditor *ed)
         bindingContent->addAndMakeVisible(*rows.back());
     }
 
-    bindingViewport = std::make_unique<KeyBindingsViewport>(this);
+    bindingViewport = std::make_unique<KeyBindingsViewport>();
     bindingViewport->setViewedComponent(bindingContent.get(), false);
     bindingViewport->setScrollBarsShown(true, false);
     bindingViewport->setSingleStepSizes(20, rowHeight);
