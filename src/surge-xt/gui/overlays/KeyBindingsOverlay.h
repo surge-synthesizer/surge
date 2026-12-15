@@ -35,10 +35,14 @@ namespace Surge
 {
 namespace Overlays
 {
-struct KeyBindingsListBoxModel;
-struct KeyBindingsOverlay : public OverlayComponent, public Surge::GUI::SkinConsumingComponent
+struct KeyBindingsListRow;
+struct KeyBindingsViewport;
+struct KeyBindingsOverlay : public OverlayComponent,
+                            public Surge::GUI::SkinConsumingComponent,
+                            private juce::FocusChangeListener
 {
-    static constexpr int okCancelAreaHeight = 30, margin = 2, btnHeight = 17, btnWidth = 50;
+    static constexpr int okCancelAreaHeight = 30, margin = 2, btnHeight = 17, btnWidth = 50,
+                         rowHeight = 22;
 
     SurgeStorage *storage{nullptr};
     SurgeGUIEditor *editor{nullptr};
@@ -61,10 +65,22 @@ struct KeyBindingsOverlay : public OverlayComponent, public Surge::GUI::SkinCons
     bool keyPressed(const juce::KeyPress &key) override;
 
     std::unique_ptr<Surge::Widgets::SelfDrawButton> okS, cancelS, resetAll, vkbLayout;
-    std::unique_ptr<KeyBindingsListBoxModel> bindingListBoxModel;
-    std::unique_ptr<juce::ListBox> bindingList;
+
+    /*
+     * Every action gets its own row component, created once and never recycled. A virtualized
+     * juce::ListBox only creates rows that are on screen, which hides the remaining actions from
+     * keyboard and screen reader navigation and lets recycled rows keep stale accessible names.
+     */
+    std::unique_ptr<juce::Component> bindingContent;
+    std::vector<std::unique_ptr<KeyBindingsListRow>> rows;
+    std::unique_ptr<KeyBindingsViewport> bindingViewport;
+
+    void refreshRows();
 
     juce::Component::SafePointer<juce::Component> focusedLearnComponent;
+
+  private:
+    void globalFocusChanged(juce::Component *focusedComponent) override;
 };
 } // namespace Overlays
 } // namespace Surge

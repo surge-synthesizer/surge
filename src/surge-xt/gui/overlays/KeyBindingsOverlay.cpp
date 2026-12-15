@@ -37,6 +37,42 @@ namespace Surge
 namespace Overlays
 {
 
+/*
+ * The binding text shown in each row. It draws exactly like a juce::Label, but it is a Tab stop
+ * so screen reader users can hear the binding, and its accessible name says which action it
+ * belongs to and why it might be blank.
+ */
+struct KeyBindingLabel : public juce::Label
+{
+    KeyBindingLabel() : juce::Label("Key Binding", "")
+    {
+        setAccessible(true);
+        setWantsKeyboardFocus(true);
+    }
+
+    void setAccessibleName(const std::string &newName)
+    {
+        if (getTitle() == juce::String(newName))
+        {
+            return;
+        }
+
+        setTitle(newName);
+
+        if (auto *handler = getAccessibilityHandler())
+        {
+            handler->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+        }
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        // A plain handler reads the title we set rather than the visible (possibly blank) text
+        return std::make_unique<juce::AccessibilityHandler>(*this,
+                                                            juce::AccessibilityRole::staticText);
+    }
+};
+
 struct KeyBindingsListRow : public juce::Component
 {
     SurgeGUIEditor *editor{nullptr};
@@ -74,9 +110,7 @@ struct KeyBindingsListRow : public juce::Component
         name->setAccessible(true);
         addAndMakeVisible(*name);
 
-        std::string desc = "";
-        keyDesc = std::make_unique<juce::Label>("Key Binding", desc);
-        keyDesc->setAccessible(true);
+        keyDesc = std::make_unique<KeyBindingLabel>();
         keyDesc->setFont(juce::Font(SST_JUCE_FONT_OPTIONS(10)));
         addAndMakeVisible(*keyDesc);
 
@@ -104,6 +138,10 @@ struct KeyBindingsListRow : public juce::Component
             {
                 overlay->isLearning = true;
                 overlay->learnAction = action;
+
+                editor->enqueueAccessibleAnnouncement(
+                    "Listening for new binding for " +
+                    Surge::GUI::keyboardActionDescription(action));
             }
             else
             {
@@ -114,14 +152,35 @@ struct KeyBindingsListRow : public juce::Component
                 }
             }
 
-            overlay->bindingList->updateContent();
+            overlay->refreshRows();
         };
 
         addAndMakeVisible(*learn);
 
+        // Tab order within the row, left to right. Without this JUCE sorts by Y first, and the
+        // checkbox sits a few pixels lower than the other controls
+        active->setExplicitFocusOrder(1);
+        keyDesc->setExplicitFocusOrder(2);
+        learn->setExplicitFocusOrder(3);
+        reset->setExplicitFocusOrder(4);
+
+        setAccessible(true);
+        setTitle(Surge::GUI::keyboardActionDescription(action));
         setFocusContainerType(juce::Component::FocusContainerType::focusContainer);
 
         resetValues();
+    }
+
+    void paint(juce::Graphics &g) override
+    {
+        if ((int)action % 2 == 1)
+        {
+            g.fillAll(editor->currentSkin->getColor(Colors::FormulaEditor::Debugger::LightRow));
+        }
+        else
+        {
+            g.fillAll(editor->currentSkin->getColor(Colors::FormulaEditor::Debugger::Row));
+        }
     }
 
     void resetValues()
@@ -152,6 +211,8 @@ struct KeyBindingsListRow : public juce::Component
         auto desc = editor->getShortcutDescription(action);
 
         keyDesc->setText(desc, juce::dontSendNotification);
+        keyDesc->setAccessibleName(Surge::GUI::keyboardActionDescription(action) +
+                                   " shortcut: " + spokenBinding());
 
         bool isThisRowLearning = (overlay->isLearning && (int)overlay->learnAction == (int)action);
 
@@ -161,18 +222,37 @@ struct KeyBindingsListRow : public juce::Component
         repaint();
     }
 
+    // The binding as a screen reader should hear it. Unlike the visible text, it is never blank
+    std::string spokenBinding()
+    {
+        auto key = editor->getShortcutKeyDescription(action);
+
+        if (key.empty())
+        {
+            return "none";
+        }
+
+        if (!editor->keyMapManager->bindings[action].active)
+        {
+            return key + ", disabled";
+        }
+
+        if (!editor->getUseKeyboardShortcuts())
+        {
+            return key + ", keyboard shortcuts are turned off";
+        }
+
+        return key;
+    }
+
     void resetToDefault()
     {
         const auto &dbinding = editor->keyMapManager->defaultBindings[action];
         editor->keyMapManager->bindings[action] = dbinding;
         resetValues();
-    }
 
-    void setAction(Surge::GUI::KeyboardActions a)
-    {
-        action = a;
-        resetValues();
-        repaint();
+        editor->enqueueAccessibleAnnouncement(Surge::GUI::keyboardActionDescription(action) +
+                                              " reset to default");
     }
 
     void resized() override
@@ -192,70 +272,59 @@ struct KeyBindingsListRow : public juce::Component
     }
 
     std::unique_ptr<juce::ToggleButton> active;
-    std::unique_ptr<juce::Label> name, keyDesc;
+    std::unique_ptr<juce::Label> name;
+    std::unique_ptr<KeyBindingLabel> keyDesc;
 
     std::unique_ptr<Surge::Widgets::SelfDrawButton> reset;
     std::unique_ptr<Surge::Widgets::SelfDrawToggleButton> learn;
 };
 
-struct KeyBindingsListBoxModel : public juce::ListBoxModel
+struct KeyBindingsViewport : public juce::Viewport
 {
-    SurgeGUIEditor *editor;
     KeyBindingsOverlay *overlay;
 
-    KeyBindingsListBoxModel(KeyBindingsOverlay *o, SurgeGUIEditor *ed) : overlay(o), editor(ed) {}
-
-    int getNumRows() override { return SurgeGUIEditor::keymap_t::numFuncs; }
-
-    void paintListBoxItem(int rowNumber, juce::Graphics &g, int width, int height,
-                          bool rowIsSelected) override
+    explicit KeyBindingsViewport(KeyBindingsOverlay *o) : overlay(o)
     {
-        if (rowNumber % 2 == 1)
-        {
-            g.fillAll(editor->currentSkin->getColor(Colors::FormulaEditor::Debugger::LightRow));
-        }
-        else
-        {
-            g.fillAll(editor->currentSkin->getColor(Colors::FormulaEditor::Debugger::Row));
-        }
+        // Like juce::ListBox, the viewport itself is not a tab stop; its rows are
+        setWantsKeyboardFocus(false);
     }
 
-    juce::Component *refreshComponentForRow(int rowNumber, bool isRowSelected,
-                                            juce::Component *existingComponentToUpdate) override
+    bool keyPressed(const juce::KeyPress &key) override
     {
-        if (rowNumber < SurgeGUIEditor::keymap_t::numFuncs)
+        // These keys are used for actions elsewhere, so swallow them before they can be
+        // learned as a binding, just like juce::ListBox did
+        if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey ||
+            key == juce::KeyPress::pageUpKey || key == juce::KeyPress::pageDownKey ||
+            key == juce::KeyPress::homeKey || key == juce::KeyPress::endKey)
         {
-            auto rc = dynamic_cast<KeyBindingsListRow *>(existingComponentToUpdate);
-
-            if (!rc)
-            {
-                // Should never happen but
-                if (existingComponentToUpdate)
-                {
-                    delete existingComponentToUpdate;
-                }
-
-                rc =
-                    new KeyBindingsListRow((Surge::GUI::KeyboardActions)rowNumber, overlay, editor);
-            }
-
-            rc->setAction((Surge::GUI::KeyboardActions)rowNumber);
-            return rc;
+            juce::Viewport::keyPressed(key);
+            return true;
         }
 
-        if (existingComponentToUpdate)
-        {
-            delete existingComponentToUpdate;
-        }
+        return juce::Viewport::keyPressed(key);
+    }
+};
 
-        return nullptr;
+struct KeyBindingsContent : public juce::Component
+{
+    KeyBindingsOverlay *overlay;
+
+    explicit KeyBindingsContent(KeyBindingsOverlay *o) : overlay(o)
+    {
+        setAccessible(true);
+        setTitle("Keyboard Shortcuts");
+        setFocusContainerType(juce::Component::FocusContainerType::focusContainer);
     }
 
-    juce::String getNameForRow(int rowNumber) override
+    void resized() override
     {
-        auto action = (Surge::GUI::KeyboardActions)rowNumber;
+        auto y = 0;
 
-        return Surge::GUI::keyboardActionDescription(action);
+        for (auto &row : overlay->rows)
+        {
+            row->setBounds(0, y, getWidth(), KeyBindingsOverlay::rowHeight);
+            y += KeyBindingsOverlay::rowHeight;
+        }
     }
 };
 
@@ -323,16 +392,70 @@ KeyBindingsOverlay::KeyBindingsOverlay(SurgeStorage *st, SurgeGUIEditor *ed)
     vkbLayout->setTitle("Select virtual keyboard layout");
     addAndMakeVisible(*vkbLayout);
 
-    bindingListBoxModel = std::make_unique<KeyBindingsListBoxModel>(this, editor);
-    bindingList = std::make_unique<juce::ListBox>("Keyboard Shortcuts", bindingListBoxModel.get());
-    bindingList->updateContent();
-    addAndMakeVisible(*bindingList);
+    bindingContent = std::make_unique<KeyBindingsContent>(this);
+
+    for (int i = 0; i < SurgeGUIEditor::keymap_t::numFuncs; ++i)
+    {
+        rows.push_back(
+            std::make_unique<KeyBindingsListRow>((Surge::GUI::KeyboardActions)i, this, editor));
+        bindingContent->addAndMakeVisible(*rows.back());
+    }
+
+    bindingViewport = std::make_unique<KeyBindingsViewport>(this);
+    bindingViewport->setViewedComponent(bindingContent.get(), false);
+    bindingViewport->setScrollBarsShown(true, false);
+    bindingViewport->setSingleStepSizes(20, rowHeight);
+    addAndMakeVisible(*bindingViewport);
+
+    juce::Desktop::getInstance().addFocusChangeListener(this);
 }
 
 KeyBindingsOverlay::~KeyBindingsOverlay()
 {
-    bindingList.reset(nullptr);
-    bindingListBoxModel.reset(nullptr); // order matters here
+    juce::Desktop::getInstance().removeFocusChangeListener(this);
+
+    // order matters here: the viewport refers to the content, which holds the rows
+    bindingViewport.reset(nullptr);
+    rows.clear();
+    bindingContent.reset(nullptr);
+}
+
+void KeyBindingsOverlay::refreshRows()
+{
+    for (auto &row : rows)
+    {
+        row->resetValues();
+    }
+}
+
+void KeyBindingsOverlay::globalFocusChanged(juce::Component *focusedComponent)
+{
+    if (!focusedComponent || !bindingContent->isParentOf(focusedComponent))
+    {
+        return;
+    }
+
+    // Find the row holding the focused control, then scroll just enough to show all of it
+    auto *rowComp = focusedComponent;
+
+    while (rowComp->getParentComponent() != bindingContent.get())
+    {
+        rowComp = rowComp->getParentComponent();
+    }
+
+    const auto top = rowComp->getY();
+    const auto bottom = rowComp->getBottom();
+    const auto viewTop = bindingViewport->getViewPositionY();
+    const auto viewHeight = bindingViewport->getMaximumVisibleHeight();
+
+    if (top < viewTop)
+    {
+        bindingViewport->setViewPosition(0, top);
+    }
+    else if (bottom > viewTop + viewHeight)
+    {
+        bindingViewport->setViewPosition(0, bottom - viewHeight);
+    }
 }
 
 void KeyBindingsOverlay::resetAllToDefault()
@@ -342,7 +465,7 @@ void KeyBindingsOverlay::resetAllToDefault()
         editor->keyMapManager->bindings[k] = editor->keyMapManager->defaultBindings[k];
     }
 
-    bindingList->updateContent();
+    refreshRows();
 }
 
 void KeyBindingsOverlay::createVKBLayoutMenu()
@@ -464,7 +587,10 @@ void KeyBindingsOverlay::resized()
     resetAll->setBounds(canRect.translated(175, 0).withWidth(58));
     vkbLayout->setBounds(okRect.translated(-183, 0).withWidth(138));
 
-    bindingList->setBounds(l);
+    // Size the content to the full list, then narrow it to leave room for the scroll bar
+    bindingViewport->setBounds(l);
+    bindingContent->setSize(l.getWidth(), (int)rows.size() * rowHeight);
+    bindingContent->setSize(bindingViewport->getMaximumVisibleWidth(), bindingContent->getHeight());
 }
 
 void KeyBindingsOverlay::onSkinChanged()
@@ -517,8 +643,9 @@ bool KeyBindingsOverlay::keyPressed(const juce::KeyPress &key)
         if (conflictedAction < KeyboardActions::n_kbdActions)
         {
             // which row are we learning
-            auto *rowComp = dynamic_cast<KeyBindingsListRow *>(
-                bindingList->getComponentForRowNumber(learnAction));
+            auto *rowComp = (learnAction >= 0 && learnAction < (int)rows.size())
+                                ? rows[learnAction].get()
+                                : nullptr;
 
             // which learn button we want to keep focus on
             focusedLearnComponent = rowComp ? rowComp->learn.get() : nullptr;
@@ -544,12 +671,16 @@ bool KeyBindingsOverlay::keyPressed(const juce::KeyPress &key)
 
             oldBinding = newBinding;
 
+            editor->enqueueAccessibleAnnouncement(
+                Surge::GUI::keyboardActionDescription((KeyboardActions)learnAction) + " bound to " +
+                rows[learnAction]->spokenBinding());
+
             isLearning = false;
             learnAction = -1;
 
             focusedLearnComponent = nullptr;
 
-            bindingList->updateContent();
+            refreshRows();
 
             return true;
         }
