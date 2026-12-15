@@ -690,12 +690,16 @@ void SurgeGUIEditor::idle()
             }
         }
 
+        // Restore focus once, after the alert has been shown and dismissed. The alert may still
+        // be queued for a few idle ticks, so wait for that too. Clear the target afterwards, or
+        // every idle tick would pull focus back to it and trap the keyboard there
         if (componentToFocusAfterAlertDismissal)
         {
-            if (!(alert && alert->isVisible()))
+            if (!(alert && alert->isVisible()) && errorItemCount == 0)
             {
                 componentToFocusAfterAlertDismissal->setWantsKeyboardFocus(true);
                 Surge::GUI::grabKeyboardFocusIfAllowed(componentToFocusAfterAlertDismissal);
+                componentToFocusAfterAlertDismissal = nullptr;
             }
         }
 
@@ -6926,52 +6930,54 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
 
 std::string SurgeGUIEditor::getShortcutDescription(const Surge::GUI::KeyboardActions action)
 {
-    if (getUseKeyboardShortcuts())
+    if (getUseKeyboardShortcuts() && keyMapManager->bindings[action].active)
     {
-        if (keyMapManager->bindings[action].active)
-        {
-            const auto &binding = keyMapManager->bindings[action];
-            int flags = juce::ModifierKeys::noModifiers;
-
-            if (binding.modifier & SurgeGUIEditor::keymap_t::SHIFT)
-                flags |= juce::ModifierKeys::shiftModifier;
-            if (binding.modifier & SurgeGUIEditor::keymap_t::COMMAND)
-                flags |= juce::ModifierKeys::commandModifier;
-            if (binding.modifier & SurgeGUIEditor::keymap_t::CONTROL)
-                flags |= juce::ModifierKeys::ctrlModifier;
-            if (binding.modifier & SurgeGUIEditor::keymap_t::ALT)
-                flags |= juce::ModifierKeys::altModifier;
-
-            auto kp = juce::KeyPress(binding.keyCode, flags, binding.keyCode);
-
-            if (binding.type == SurgeGUIEditor::keymap_t::Binding::TEXTCHAR)
-            {
-                kp = juce::KeyPress(binding.textChar, flags, binding.textChar);
-            }
-
-            auto desc = kp.getTextDescription().toStdString();
-
-#if MAC
-            Surge::Storage::findReplaceSubstring(desc, "command", u8"\U00002318");
-            Surge::Storage::findReplaceSubstring(desc, "option", u8"\U00002325");
-            Surge::Storage::findReplaceSubstring(desc, "shift", u8"\U000021E7");
-            Surge::Storage::findReplaceSubstring(desc, "ctrl", u8"\U00002303");
-#else
-            Surge::Storage::findReplaceSubstring(desc, "ctrl", "Ctrl");
-            Surge::Storage::findReplaceSubstring(desc, "alt", "Alt");
-            Surge::Storage::findReplaceSubstring(desc, "shift", "Shift");
-#endif
-            return desc;
-        }
-        else
-        {
-            return "";
-        }
+        return getShortcutKeyDescription(action);
     }
-    else
+
+    return "";
+}
+
+std::string SurgeGUIEditor::getShortcutKeyDescription(const Surge::GUI::KeyboardActions action)
+{
+    const auto &binding = keyMapManager->bindings[action];
+
+    if (binding.type == SurgeGUIEditor::keymap_t::Binding::INVALID)
     {
         return "";
     }
+
+    int flags = juce::ModifierKeys::noModifiers;
+
+    if (binding.modifier & SurgeGUIEditor::keymap_t::SHIFT)
+        flags |= juce::ModifierKeys::shiftModifier;
+    if (binding.modifier & SurgeGUIEditor::keymap_t::COMMAND)
+        flags |= juce::ModifierKeys::commandModifier;
+    if (binding.modifier & SurgeGUIEditor::keymap_t::CONTROL)
+        flags |= juce::ModifierKeys::ctrlModifier;
+    if (binding.modifier & SurgeGUIEditor::keymap_t::ALT)
+        flags |= juce::ModifierKeys::altModifier;
+
+    auto kp = juce::KeyPress(binding.keyCode, flags, binding.keyCode);
+
+    if (binding.type == SurgeGUIEditor::keymap_t::Binding::TEXTCHAR)
+    {
+        kp = juce::KeyPress(binding.textChar, flags, binding.textChar);
+    }
+
+    auto desc = kp.getTextDescription().toStdString();
+
+#if MAC
+    Surge::Storage::findReplaceSubstring(desc, "command", u8"\U00002318");
+    Surge::Storage::findReplaceSubstring(desc, "option", u8"\U00002325");
+    Surge::Storage::findReplaceSubstring(desc, "shift", u8"\U000021E7");
+    Surge::Storage::findReplaceSubstring(desc, "ctrl", u8"\U00002303");
+#else
+    Surge::Storage::findReplaceSubstring(desc, "ctrl", "Ctrl");
+    Surge::Storage::findReplaceSubstring(desc, "alt", "Alt");
+    Surge::Storage::findReplaceSubstring(desc, "shift", "Shift");
+#endif
+    return desc;
 }
 
 void SurgeGUIEditor::announceGuiState()

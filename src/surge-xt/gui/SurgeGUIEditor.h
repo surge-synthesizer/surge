@@ -196,6 +196,8 @@ class SurgeGUIEditor : public Surge::GUI::IComponentTagValue::Listener,
     void setupKeymapManager();
     bool keyPressed(const juce::KeyPress &key, juce::Component *originatingComponent) override;
     std::string getShortcutDescription(const Surge::GUI::KeyboardActions action);
+    // The bound key, even when the shortcut or all shortcuts are turned off; empty if unbound
+    std::string getShortcutKeyDescription(const Surge::GUI::KeyboardActions action);
 
     bool debugFocus{false};
     void globalFocusChanged(juce::Component *fc) override;
