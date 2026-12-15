@@ -93,6 +93,7 @@ enum KeyboardActions
     TOGGLE_ABOUT,
 
     ANNOUNCE_STATE,
+    MIDI_LEARN,
 
     n_kbdActions
 };
@@ -205,6 +206,8 @@ inline std::string keyboardActionName(KeyboardActions a)
         return "TOGGLE_ABOUT";
     case ANNOUNCE_STATE:
         return "ANNOUNCE_STATE";
+    case MIDI_LEARN:
+        return "MIDI_LEARN";
 
     case n_kbdActions:
         jassert(false);
@@ -368,6 +371,9 @@ inline std::string keyboardActionDescription(KeyboardActions a)
         break;
     case ANNOUNCE_STATE:
         desc = "Announce Editor State with Accessible API";
+        break;
+    case MIDI_LEARN:
+        desc = "MIDI Learn";
         break;
 
     default:
