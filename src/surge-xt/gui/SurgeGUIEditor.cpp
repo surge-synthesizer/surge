@@ -690,12 +690,16 @@ void SurgeGUIEditor::idle()
             }
         }
 
+        // Restore focus once, after the alert has been shown and dismissed. The alert may still
+        // be queued for a few idle ticks, so wait for that too. Clear the target afterwards, or
+        // every idle tick would pull focus back to it and trap the keyboard there
         if (componentToFocusAfterAlertDismissal)
         {
-            if (!(alert && alert->isVisible()))
+            if (!(alert && alert->isVisible()) && errorItemCount == 0)
             {
                 componentToFocusAfterAlertDismissal->setWantsKeyboardFocus(true);
                 Surge::GUI::grabKeyboardFocusIfAllowed(componentToFocusAfterAlertDismissal);
+                componentToFocusAfterAlertDismissal = nullptr;
             }
         }
 
