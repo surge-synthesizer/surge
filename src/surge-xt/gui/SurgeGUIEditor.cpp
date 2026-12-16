@@ -796,11 +796,7 @@ void SurgeGUIEditor::idle()
             frame->repaint();
         }
 
-        if (synth->learn_param_from_cc < 0 && synth->learn_macro_from_cc < 0 &&
-            synth->learn_param_from_note < 0 && midiLearnOverlay != nullptr)
-        {
-            hideMidiLearnOverlay();
-        }
+        updatePendingMidiLearn();
 
         if (lfoDisplayRepaintCountdown > 0)
         {
@@ -6113,6 +6109,374 @@ void SurgeGUIEditor::hideMidiLearnOverlay()
     }
 }
 
+bool SurgeGUIEditor::isMidiLearnActive() const
+{
+    return synth->learn_param_from_cc >= 0 || synth->learn_macro_from_cc >= 0 ||
+           synth->learn_param_from_note >= 0;
+}
+
+void SurgeGUIEditor::beginMidiLearn(const LearnMode mode, const int idx, juce::Component *target)
+{
+    // only one learn runs at a time, so starting one replaces any other
+    synth->learn_param_from_cc = -1;
+    synth->learn_macro_from_cc = -1;
+    synth->learn_param_from_note = -1;
+
+    hideMidiLearnOverlay();
+
+    if (target)
+    {
+        showMidiLearnOverlay(target->getBounds());
+    }
+
+    pendingMidiLearn.active = true;
+    pendingMidiLearn.mode = mode;
+    pendingMidiLearn.idx = idx;
+    pendingMidiLearn.name = midiLearnTargetName(mode, idx, target);
+
+    switch (mode)
+    {
+    case macro_cc:
+        synth->learn_macro_from_cc = idx;
+        break;
+    case param_cc:
+        synth->learn_param_from_cc = idx;
+        break;
+    case param_note:
+        synth->learn_param_from_note = idx;
+        break;
+    }
+
+    enqueueAccessibleAnnouncement("MIDI learn started for " + pendingMidiLearn.name);
+}
+
+void SurgeGUIEditor::cancelMidiLearn()
+{
+    if (!isMidiLearnActive())
+    {
+        return;
+    }
+
+    // clear the pending learn first, so idle() can't mistake this for a completed one
+    pendingMidiLearn.active = false;
+
+    synth->learn_param_from_cc = -1;
+    synth->learn_macro_from_cc = -1;
+    synth->learn_param_from_note = -1;
+
+    hideMidiLearnOverlay();
+    enqueueAccessibleAnnouncement("MIDI learn aborted");
+}
+
+void SurgeGUIEditor::updatePendingMidiLearn()
+{
+    if (pendingMidiLearn.active)
+    {
+        int current = -1;
+
+        switch (pendingMidiLearn.mode)
+        {
+        case macro_cc:
+            current = synth->learn_macro_from_cc;
+            break;
+        case param_cc:
+            current = synth->learn_param_from_cc;
+            break;
+        case param_note:
+            current = synth->learn_param_from_note;
+            break;
+        }
+
+        if (current < 0)
+        {
+            pendingMidiLearn.active = false;
+
+            auto sm = synth->storage.getPatch().scenemode.val.i;
+
+            // the synth drops a note learn without setting anything outside the split modes
+            if (pendingMidiLearn.mode == param_note && sm != sm_split && sm != sm_chsplit)
+            {
+                enqueueAccessibleAnnouncement("MIDI learn aborted");
+            }
+            else
+            {
+                enqueueAccessibleAnnouncement(
+                    pendingMidiLearn.name + " set to " +
+                    midiLearnResultText(pendingMidiLearn.mode, pendingMidiLearn.idx));
+            }
+        }
+    }
+    else if (isMidiLearnActive())
+    {
+        // a learn already running when this editor opened
+        pendingMidiLearn.active = true;
+
+        if (synth->learn_param_from_cc >= 0)
+        {
+            pendingMidiLearn.mode = param_cc;
+            pendingMidiLearn.idx = synth->learn_param_from_cc;
+        }
+        else if (synth->learn_macro_from_cc >= 0)
+        {
+            pendingMidiLearn.mode = macro_cc;
+            pendingMidiLearn.idx = synth->learn_macro_from_cc;
+        }
+        else
+        {
+            pendingMidiLearn.mode = param_note;
+            pendingMidiLearn.idx = synth->learn_param_from_note;
+        }
+
+        pendingMidiLearn.name = midiLearnTargetName(pendingMidiLearn.mode, pendingMidiLearn.idx);
+    }
+
+    if (!isMidiLearnActive() && midiLearnOverlay != nullptr)
+    {
+        hideMidiLearnOverlay();
+    }
+}
+
+std::string SurgeGUIEditor::midiLearnTargetName(const LearnMode mode, const int idx,
+                                                juce::Component *target)
+{
+    if (!target)
+    {
+        if (mode == macro_cc)
+        {
+            if (idx >= 0 && idx < n_customcontrollers && gui_modsrc[ms_ctrl1 + idx])
+            {
+                target = gui_modsrc[ms_ctrl1 + idx].get();
+            }
+        }
+        else if (idx >= 0 && idx < n_paramslots && param[idx])
+        {
+            target = param[idx]->asControlValueInterface()->asJuceComponent();
+        }
+    }
+
+    if (target && target->getTitle().isNotEmpty())
+    {
+        return target->getTitle().toStdString();
+    }
+
+    if (mode == macro_cc)
+    {
+        return ModulatorName::modulatorName(&synth->storage, ms_ctrl1 + idx, false, current_scene);
+    }
+
+    auto &pp = synth->storage.getPatch().param_ptr;
+
+    if (idx >= 0 && idx < pp.size() && pp[idx])
+    {
+        return pp[idx]->get_full_name();
+    }
+
+    return "Control";
+}
+
+std::string SurgeGUIEditor::midiLearnResultText(const LearnMode mode, const int idx)
+{
+    auto &pp = synth->storage.getPatch().param_ptr;
+
+    if (mode == param_note)
+    {
+        if (idx >= 0 && idx < pp.size() && pp[idx])
+        {
+            return pp[idx]->get_display();
+        }
+
+        return "new value";
+    }
+
+    int ctrl = -1, chan = -1;
+
+    if (mode == macro_cc)
+    {
+        if (idx >= 0 && idx < n_customcontrollers)
+        {
+            ctrl = synth->storage.controllers[idx];
+            chan = synth->storage.controllers_chan[idx];
+        }
+    }
+    else if (idx >= 0 && idx < pp.size() && pp[idx])
+    {
+        ctrl = pp[idx]->midictrl;
+        chan = pp[idx]->midichan;
+    }
+
+    // the synth stores NRPN and RPN numbers with a type flag above the low 16 bits
+    std::string kind;
+
+    switch (ctrl >> 16)
+    {
+    case 1:
+        kind = "NRPN";
+        break;
+    case 2:
+        kind = "RPN";
+        break;
+    default:
+        kind = "CC";
+        break;
+    }
+
+    auto res = fmt::format("{} {}", kind, ctrl & 0xFFFF);
+
+    if (chan >= 0)
+    {
+        res += fmt::format(", channel {}", chan + 1);
+    }
+    else
+    {
+        res += ", any channel";
+    }
+
+    return res;
+}
+
+bool SurgeGUIEditor::midiLearnModeFor(Surge::GUI::IComponentTagValue *control, LearnMode &mode,
+                                      int &idx)
+{
+    // these rules mirror where controlModifierClicked offers MIDI Learn in its context menus
+    auto tag = control->getTag();
+
+    if (tag >= tag_mod_source0 && tag < tag_mod_source_end)
+    {
+        auto msb = dynamic_cast<Surge::Widgets::ModulationSourceButton *>(control);
+
+        if (!msb)
+        {
+            return false;
+        }
+
+        auto ms = msb->getCurrentModSource();
+
+        if (ms >= ms_ctrl1 && ms < ms_ctrl1 + n_customcontrollers)
+        {
+            mode = macro_cc;
+            idx = ms - ms_ctrl1;
+            return true;
+        }
+
+        return false;
+    }
+
+    if (tag < start_paramtags)
+    {
+        return false;
+    }
+
+    auto cmensl = dynamic_cast<Surge::Widgets::MenuForDiscreteParams *>(control);
+
+    if (cmensl && cmensl->getDeactivated())
+    {
+        return false;
+    }
+
+    auto &pp = synth->storage.getPatch().param_ptr;
+    int ptag = tag - start_paramtags;
+
+    if (ptag < 0 || ptag >= pp.size() || !pp[ptag])
+    {
+        return false;
+    }
+
+    auto p = pp[ptag];
+
+    // the filter subtype has no context menu while its filter type doesn't use one
+    for (int f = 0; f < 2; ++f)
+    {
+        auto ft = synth->storage.getPatch().scene[current_scene].filterunit[f].type.val.i;
+
+        if (tag == (f == 0 ? f1subtypetag : f2subtypetag) &&
+            (ft == sst::filters::fut_none || ft == sst::filters::fut_SNH))
+        {
+            return false;
+        }
+    }
+
+    if (p->valtype == vt_int && p->ctrltype == ct_midikey_or_channel &&
+        p->can_setvalue_from_string())
+    {
+        auto sc_mode = synth->storage.getPatch().scenemode.val.i;
+
+        if (sc_mode == sm_split || sc_mode == sm_chsplit)
+        {
+            mode = param_note;
+            idx = p->id;
+            return true;
+        }
+    }
+
+    if (p->valtype == vt_int || p->valtype == vt_float)
+    {
+        mode = param_cc;
+        idx = p->id;
+        return true;
+    }
+
+    return false;
+}
+
+juce::Component *SurgeGUIEditor::keyboardActionTarget()
+{
+    bool followFocus = Surge::Storage::getUserDefaultValue(
+        &(this->synth->storage), Surge::Storage::MenuAndEditKeybindingsFollowKeyboardFocus, true);
+
+    if (followFocus)
+    {
+        return frame->recursivelyFindFirstChildMatching(
+            [](juce::Component *c) { return (c && c->hasKeyboardFocus(false)); });
+    }
+
+    return frame->recursivelyFindFirstChildMatching([](juce::Component *c) {
+        auto h = dynamic_cast<Surge::GUI::Hoverable *>(c);
+        return h && h->isCurrentlyHovered();
+    });
+}
+
+void SurgeGUIEditor::learnMidiForTargetControl()
+{
+    // pick up a learn this editor hasn't seen yet, so toggling it off below works
+    updatePendingMidiLearn();
+
+    auto candidate = keyboardActionTarget();
+    juce::Component *target = candidate;
+
+    while (target && !dynamic_cast<Surge::GUI::IComponentTagValue *>(target))
+    {
+        target = target->getParentComponent();
+    }
+
+    LearnMode mode{param_cc};
+    int idx{-1};
+
+    if (target &&
+        midiLearnModeFor(dynamic_cast<Surge::GUI::IComponentTagValue *>(target), mode, idx))
+    {
+        if (pendingMidiLearn.active && pendingMidiLearn.mode == mode && pendingMidiLearn.idx == idx)
+        {
+            cancelMidiLearn();
+            return;
+        }
+
+        beginMidiLearn(mode, idx, target);
+        return;
+    }
+
+    auto named = target ? target : candidate;
+    std::string name = named ? named->getTitle().toStdString() : std::string{};
+
+    if (name.empty())
+    {
+        enqueueAccessibleAnnouncement("MIDI learn not available");
+    }
+    else
+    {
+        enqueueAccessibleAnnouncement("MIDI learn not available for " + name);
+    }
+}
+
 void SurgeGUIEditor::onSurgeError(const string &msg, const string &title,
                                   const SurgeStorage::ErrorType &et)
 {
@@ -6345,14 +6709,24 @@ void SurgeGUIEditor::setupKeymapManager()
 
     keyMapManager->addBinding(KeyboardActions::REFRESH_SKIN, {juce::KeyPress::F5Key});
     keyMapManager->addBinding(KeyboardActions::SKIN_LAYOUT_GRID,
-                              {keymap_t::Modifiers::ALT, (int)'L'});
+                              {keymap_t::Modifiers::ALT, (int)'G'});
 
     keyMapManager->addBinding(KeyboardActions::OPEN_MANUAL, {juce::KeyPress::F1Key});
     keyMapManager->addBinding(KeyboardActions::TOGGLE_ABOUT, {juce::KeyPress::F12Key});
     keyMapManager->addBinding(KeyboardActions::ANNOUNCE_STATE,
                               {keymap_t::Modifiers::ALT, (int)'0'});
+    keyMapManager->addBinding(KeyboardActions::MIDI_LEARN, {keymap_t::Modifiers::ALT, (int)'L'});
 
     keyMapManager->unstreamFromXML();
+
+    // key maps saved before MIDI learn took Alt+L still give it to the layout grid
+    auto &grid = keyMapManager->bindings[KeyboardActions::SKIN_LAYOUT_GRID];
+    const auto &learn = keyMapManager->bindings[KeyboardActions::MIDI_LEARN];
+
+    if (grid == learn && learn == keyMapManager->defaultBindings[KeyboardActions::MIDI_LEARN])
+    {
+        grid = keyMapManager->defaultBindings[KeyboardActions::SKIN_LAYOUT_GRID];
+    }
 }
 
 bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *originatingComponent)
@@ -6384,6 +6758,13 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
 
     if (keyCode == juce::KeyPress::escapeKey)
     {
+        // an active MIDI learn takes Escape before any overlay does
+        if (isMidiLearnActive())
+        {
+            cancelMidiLearn();
+            return true;
+        }
+
         Surge::Overlays::OverlayWrapper *topOverlay{nullptr};
 
         for (auto c : frame->getChildren())
@@ -6795,23 +7176,7 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
 
             case KeyboardActions::OPEN_MANUAL:
             {
-                juce::Component *target = nullptr;
-                if (!editsFollowKeyboardFocus)
-                {
-                    auto fc = frame->recursivelyFindFirstChildMatching([](juce::Component *c) {
-                        auto h = dynamic_cast<Surge::GUI::Hoverable *>(c);
-                        if (h && h->isCurrentlyHovered())
-                            return true;
-                        return false;
-                    });
-                    target = fc;
-                }
-                else
-                {
-                    auto fc = frame->recursivelyFindFirstChildMatching(
-                        [](juce::Component *c) { return (c && c->hasKeyboardFocus(false)); });
-                    target = fc;
-                }
+                auto target = keyboardActionTarget();
 
                 while (target && !dynamic_cast<Surge::GUI::IComponentTagValue *>(target))
                 {
@@ -6844,6 +7209,9 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
             case KeyboardActions::ANNOUNCE_STATE:
                 announceGuiState();
                 break;
+            case KeyboardActions::MIDI_LEARN:
+                learnMidiForTargetControl();
+                return true;
             case KeyboardActions::SKIN_LAYOUT_GRID:
             case KeyboardActions::TOGGLE_ABOUT:
             {

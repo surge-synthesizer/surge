@@ -226,6 +226,27 @@ class SurgeGUIEditor : public Surge::GUI::IComponentTagValue::Listener,
     void createMIDILearnMenuEntries(juce::PopupMenu &parentMenu, const LearnMode learn_mode,
                                     const int ccid, Surge::GUI::IComponentTagValue *control);
 
+    // all learns start and abort here, so idle() can tell a success from a cancel
+    void beginMidiLearn(const LearnMode mode, const int idx, juce::Component *target);
+    void cancelMidiLearn();
+    bool isMidiLearnActive() const;
+    void learnMidiForTargetControl();
+    // hovered or focused, as MenuAndEditKeybindingsFollowKeyboardFocus says
+    juce::Component *keyboardActionTarget();
+    bool midiLearnModeFor(Surge::GUI::IComponentTagValue *control, LearnMode &mode, int &idx);
+    std::string midiLearnTargetName(const LearnMode mode, const int idx,
+                                    juce::Component *target = nullptr);
+    std::string midiLearnResultText(const LearnMode mode, const int idx);
+    void updatePendingMidiLearn();
+
+    struct PendingMidiLearn
+    {
+        bool active{false};
+        LearnMode mode{param_cc};
+        int idx{-1};
+        std::string name;
+    } pendingMidiLearn;
+
     void changeSelectedOsc(int value);
     void changeSelectedScene(int value);
     void closeOrRefreshWTSEditor();

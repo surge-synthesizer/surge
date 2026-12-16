@@ -292,44 +292,14 @@ void SurgeGUIEditor::createMIDILearnMenuEntries(juce::PopupMenu &parentMenu,
     }
 
     parentMenu.addItem(Surge::GUI::toOSCase(learntxt),
-                       [this, p, cancellearn, control, idx, learn_mode] {
+                       [this, cancellearn, control, idx, learn_mode] {
                            if (cancellearn)
                            {
-                               hideMidiLearnOverlay();
-
-                               switch (learn_mode)
-                               {
-                               case macro_cc:
-                                   synth->learn_macro_from_cc = -1;
-                                   break;
-                               case param_cc:
-                                   synth->learn_param_from_cc = -1;
-                                   break;
-                               case param_note:
-                                   synth->learn_param_from_note = -1;
-                                   break;
-                               default:
-                                   break;
-                               }
+                               cancelMidiLearn();
                            }
                            else
                            {
-                               showMidiLearnOverlay(control->asJuceComponent()->getBounds());
-
-                               switch (learn_mode)
-                               {
-                               case macro_cc:
-                                   synth->learn_macro_from_cc = idx;
-                                   break;
-                               case param_cc:
-                                   synth->learn_param_from_cc = idx;
-                                   break;
-                               case param_note:
-                                   synth->learn_param_from_note = idx;
-                                   break;
-                               default:
-                                   break;
-                               }
+                               beginMidiLearn(learn_mode, idx, control->asJuceComponent());
                            }
                        });
 
@@ -4429,7 +4399,7 @@ void SurgeGUIEditor::valueChanged(Surge::GUI::IComponentTagValue *control)
                             // drop out of MIDI learn mode if active
                             if (synth->learn_param_from_note > -1)
                             {
-                                synth->learn_param_from_note = -1;
+                                cancelMidiLearn();
                             }
 
                             splitpointControl->setControlMode(Surge::Skin::Parameters::NONE);
