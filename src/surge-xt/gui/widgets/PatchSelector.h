@@ -176,14 +176,27 @@ struct PatchSelector : public juce::Component,
     std::unique_ptr<Surge::Widgets::TypeAhead> typeAhead;
     std::unique_ptr<PatchDBTypeAheadProvider> patchDbProvider;
 
-    // The asterisk that marks unsaved changes is only drawn, so say it in words too
+    // The asterisk for unsaved changes and the arrow for comparing are only drawn, so say them
+    // in words too. Mutually exclusive, exactly as paint() draws them.
     std::string getPatchNameAccessibleValue()
     {
-        return pname + " by " + author + (isDirty ? ", edited" : "");
+        std::string state;
+
+        if (isComparing)
+        {
+            state = ", comparing to original";
+        }
+        else if (isDirty)
+        {
+            state = ", edited";
+        }
+
+        return pname + " by " + author + state;
     }
 
     void onSkinChanged() override;
     bool isDirty{false};
+    bool isComparing{false};
 
   protected:
     juce::Rectangle<int> favoritesRect, searchRect;
