@@ -6705,16 +6705,24 @@ void SurgeGUIEditor::setupKeymapManager()
 
     keyMapManager->addBinding(KeyboardActions::REFRESH_SKIN, {juce::KeyPress::F5Key});
     keyMapManager->addBinding(KeyboardActions::SKIN_LAYOUT_GRID,
-                              {keymap_t::Modifiers::ALT, (int)'L'});
+                              {keymap_t::Modifiers::ALT, (int)'G'});
 
     keyMapManager->addBinding(KeyboardActions::OPEN_MANUAL, {juce::KeyPress::F1Key});
     keyMapManager->addBinding(KeyboardActions::TOGGLE_ABOUT, {juce::KeyPress::F12Key});
     keyMapManager->addBinding(KeyboardActions::ANNOUNCE_STATE,
                               {keymap_t::Modifiers::ALT, (int)'0'});
-    // ships unassigned: a default-constructed binding has no key and never matches
-    keyMapManager->addBinding(KeyboardActions::MIDI_LEARN, keymap_t::Binding());
+    keyMapManager->addBinding(KeyboardActions::MIDI_LEARN, {keymap_t::Modifiers::ALT, (int)'L'});
 
     keyMapManager->unstreamFromXML();
+
+    // key maps saved before MIDI learn took Alt+L still give it to the layout grid
+    auto &grid = keyMapManager->bindings[KeyboardActions::SKIN_LAYOUT_GRID];
+    const auto &learn = keyMapManager->bindings[KeyboardActions::MIDI_LEARN];
+
+    if (grid == learn && learn == keyMapManager->defaultBindings[KeyboardActions::MIDI_LEARN])
+    {
+        grid = keyMapManager->defaultBindings[KeyboardActions::SKIN_LAYOUT_GRID];
+    }
 }
 
 bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *originatingComponent)
