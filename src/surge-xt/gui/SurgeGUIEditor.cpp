@@ -6113,7 +6113,7 @@ bool SurgeGUIEditor::isMidiLearnActive() const
 
 void SurgeGUIEditor::beginMidiLearn(const LearnMode mode, const int idx, juce::Component *target)
 {
-    // only one learn runs at a time, so starting one quietly replaces any other
+    // only one learn runs at a time, so starting one replaces any other
     synth->learn_param_from_cc = -1;
     synth->learn_macro_from_cc = -1;
     synth->learn_param_from_note = -1;
@@ -6142,6 +6142,8 @@ void SurgeGUIEditor::beginMidiLearn(const LearnMode mode, const int idx, juce::C
         synth->learn_param_from_note = idx;
         break;
     }
+
+    enqueueAccessibleAnnouncement("MIDI learn started for " + pendingMidiLearn.name);
 }
 
 void SurgeGUIEditor::cancelMidiLearn()
@@ -6181,20 +6183,28 @@ void SurgeGUIEditor::updatePendingMidiLearn()
             break;
         }
 
-        // only cancelMidiLearn clears a learn from the GUI, and it clears pendingMidiLearn
-        // first, so a learn index that went back to -1 here was cleared by the synth on success
         if (current < 0)
         {
             pendingMidiLearn.active = false;
-            enqueueAccessibleAnnouncement(
-                pendingMidiLearn.name + " set to " +
-                midiLearnResultText(pendingMidiLearn.mode, pendingMidiLearn.idx));
+
+            auto sm = synth->storage.getPatch().scenemode.val.i;
+
+            // the synth drops a note learn without setting anything outside the split modes
+            if (pendingMidiLearn.mode == param_note && sm != sm_split && sm != sm_chsplit)
+            {
+                enqueueAccessibleAnnouncement("MIDI learn aborted");
+            }
+            else
+            {
+                enqueueAccessibleAnnouncement(
+                    pendingMidiLearn.name + " set to " +
+                    midiLearnResultText(pendingMidiLearn.mode, pendingMidiLearn.idx));
+            }
         }
     }
     else if (isMidiLearnActive())
     {
-        // a learn that was already running when this editor opened, so its result is still
-        // announced
+        // a learn already running when this editor opened
         pendingMidiLearn.active = true;
 
         if (synth->learn_param_from_cc >= 0)
@@ -6404,22 +6414,34 @@ bool SurgeGUIEditor::midiLearnModeFor(Surge::GUI::IComponentTagValue *control, L
     return false;
 }
 
-void SurgeGUIEditor::learnMidiForFocusedControl()
+juce::Component *SurgeGUIEditor::keyboardActionTarget()
+{
+    bool followFocus = Surge::Storage::getUserDefaultValue(
+        &(this->synth->storage), Surge::Storage::MenuAndEditKeybindingsFollowKeyboardFocus, true);
+
+    if (followFocus)
+    {
+        return frame->recursivelyFindFirstChildMatching(
+            [](juce::Component *c) { return (c && c->hasKeyboardFocus(false)); });
+    }
+
+    return frame->recursivelyFindFirstChildMatching([](juce::Component *c) {
+        auto h = dynamic_cast<Surge::GUI::Hoverable *>(c);
+        return h && h->isCurrentlyHovered();
+    });
+}
+
+void SurgeGUIEditor::learnMidiForTargetControl()
 {
     // pick up a learn this editor hasn't seen yet, so toggling it off below works
     updatePendingMidiLearn();
 
-    auto focused = juce::Component::getCurrentlyFocusedComponent();
-    juce::Component *target = focused;
+    auto candidate = keyboardActionTarget();
+    juce::Component *target = candidate;
 
     while (target && !dynamic_cast<Surge::GUI::IComponentTagValue *>(target))
     {
         target = target->getParentComponent();
-    }
-
-    if (target && !frame->isParentOf(target))
-    {
-        target = nullptr;
     }
 
     LearnMode mode{param_cc};
@@ -6435,11 +6457,10 @@ void SurgeGUIEditor::learnMidiForFocusedControl()
         }
 
         beginMidiLearn(mode, idx, target);
-        enqueueAccessibleAnnouncement("MIDI learn started for " + pendingMidiLearn.name);
         return;
     }
 
-    auto named = target ? target : focused;
+    auto named = target ? target : candidate;
     std::string name = named ? named->getTitle().toStdString() : std::string{};
 
     if (name.empty())
@@ -7143,23 +7164,7 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
 
             case KeyboardActions::OPEN_MANUAL:
             {
-                juce::Component *target = nullptr;
-                if (!editsFollowKeyboardFocus)
-                {
-                    auto fc = frame->recursivelyFindFirstChildMatching([](juce::Component *c) {
-                        auto h = dynamic_cast<Surge::GUI::Hoverable *>(c);
-                        if (h && h->isCurrentlyHovered())
-                            return true;
-                        return false;
-                    });
-                    target = fc;
-                }
-                else
-                {
-                    auto fc = frame->recursivelyFindFirstChildMatching(
-                        [](juce::Component *c) { return (c && c->hasKeyboardFocus(false)); });
-                    target = fc;
-                }
+                auto target = keyboardActionTarget();
 
                 while (target && !dynamic_cast<Surge::GUI::IComponentTagValue *>(target))
                 {
@@ -7193,7 +7198,7 @@ bool SurgeGUIEditor::keyPressed(const juce::KeyPress &key, juce::Component *orig
                 announceGuiState();
                 break;
             case KeyboardActions::MIDI_LEARN:
-                learnMidiForFocusedControl();
+                learnMidiForTargetControl();
                 return true;
             case KeyboardActions::SKIN_LAYOUT_GRID:
             case KeyboardActions::TOGGLE_ABOUT:

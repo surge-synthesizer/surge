@@ -224,16 +224,13 @@ class SurgeGUIEditor : public Surge::GUI::IComponentTagValue::Listener,
     void createMIDILearnMenuEntries(juce::PopupMenu &parentMenu, const LearnMode learn_mode,
                                     const int ccid, Surge::GUI::IComponentTagValue *control);
 
-    /*
-     * Every MIDI learn starts in beginMidiLearn and every abort goes through cancelMidiLearn,
-     * so the editor always knows which learn is pending. The synth clears its learn index when
-     * a learn completes, and idle() treats a pending learn whose index went back to -1 without
-     * passing through cancelMidiLearn as a success, which is when it is announced.
-     */
+    // all learns start and abort here, so idle() can tell a success from a cancel
     void beginMidiLearn(const LearnMode mode, const int idx, juce::Component *target);
     void cancelMidiLearn();
     bool isMidiLearnActive() const;
-    void learnMidiForFocusedControl();
+    void learnMidiForTargetControl();
+    // hovered or focused, as MenuAndEditKeybindingsFollowKeyboardFocus says
+    juce::Component *keyboardActionTarget();
     bool midiLearnModeFor(Surge::GUI::IComponentTagValue *control, LearnMode &mode, int &idx);
     std::string midiLearnTargetName(const LearnMode mode, const int idx,
                                     juce::Component *target = nullptr);

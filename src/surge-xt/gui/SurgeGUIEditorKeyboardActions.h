@@ -373,7 +373,7 @@ inline std::string keyboardActionDescription(KeyboardActions a)
         desc = "Announce Editor State with Accessible API";
         break;
     case MIDI_LEARN:
-        desc = "MIDI Learn";
+        desc = "Toggle MIDI Learn for Current Control";
         break;
 
     default:
