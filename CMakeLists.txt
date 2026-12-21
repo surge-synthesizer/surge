@@ -18,7 +18,7 @@ if(NOT BUILD_TESTING)
   option(BUILD_TESTING "" OFF)
 endif()
 
-project(Surge VERSION 1.4.0 LANGUAGES C CXX)
+project(Surge VERSION 1.4.1 LANGUAGES C CXX)
 
 # Banner {{{
 message(STATUS "It's Surge XT version ${PROJECT_VERSION}, folks!")
