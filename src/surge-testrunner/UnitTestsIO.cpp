@@ -2627,6 +2627,44 @@ TEST_CASE("Load Patch By Path Preset Semantics", "[io]")
     fs::remove(path);
 }
 
+TEST_CASE("Declining To Overwrite A Patch Keeps It Unsaved", "[io]")
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+
+    auto patchesPath = fs::temp_directory_path() / "surge_test_decline_overwrite";
+    fs::remove_all(patchesPath);
+    fs::create_directories(patchesPath / "Leads");
+
+    auto existing = patchesPath / "Leads" / "Plus Minus.fxp";
+    {
+        std::ofstream o(existing, std::ios::binary);
+    }
+
+    surge->storage.userPatchesPath = patchesPath;
+    surge->storage.getPatch().name = "Plus Minus";
+    surge->storage.getPatch().category = "Leads";
+    surge->storage.getPatch().isDirty = true;
+
+    bool asked{false};
+    surge->storage.okCancelProvider =
+        [&asked](const std::string &, const std::string &, SurgeStorage::OkCancel,
+                 std::function<void(SurgeStorage::OkCancel)> callback) {
+            asked = true;
+            callback(SurgeStorage::CANCEL);
+        };
+
+    surge->savePatch();
+
+    bool isDirty = surge->storage.getPatch().isDirty;
+
+    REQUIRE(asked);
+    REQUIRE(isDirty);
+    REQUIRE(fs::file_size(existing) == 0);
+
+    fs::remove_all(patchesPath);
+}
+
 TEST_CASE("The Sample Play Count Deform Round Trips", "[io]")
 {
     auto surge = Surge::Headless::createSurge(44100);
