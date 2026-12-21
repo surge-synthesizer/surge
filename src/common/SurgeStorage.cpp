@@ -66,6 +66,34 @@ namespace mech = sst::basic_blocks::mechanics;
 
 using namespace std;
 
+namespace
+{
+// no home directory (a service with no HOME and no account): keep user data in a temp folder
+fs::path noHomeFolder(const char *why)
+{
+    static const fs::path folder = [why] {
+        auto f = sst::plugininfra::paths::createTemporaryDirectory("SurgeXT");
+        std::cerr << "Surge XT: " << why << ". Keeping user data in " << path_to_string(f)
+                  << " until it is cleared." << std::endl;
+        return f;
+    }();
+    return folder;
+}
+
+template <typename F> fs::path orNoHomeFolder(F &&lookup, const fs::path &sub = {})
+{
+    try
+    {
+        return lookup();
+    }
+    catch (const std::runtime_error &e)
+    {
+        auto f = noHomeFolder(e.what());
+        return sub.empty() ? f : f / sub;
+    }
+}
+} // namespace
+
 std::string SurgeStorage::skipPatchLoadDataPathSentinel = "<SKIP-PATCH-SENTINEL>";
 
 SurgeStorage::SurgeStorage(const SurgeStorage::SurgeStorageConfig &config) : otherscene_clients(0)
@@ -181,8 +209,12 @@ SurgeStorage::SurgeStorage(const SurgeStorage::SurgeStorageConfig &config) : oth
     std::string sxtlower = "surge-xt";
 
     // Set up the local app data path for storing app-level config
-    localAppDataPath = sst::plugininfra::paths::bestLibrarySharedVendorFolderPathFor(
-        "Surge Synth Team", "Surge XT", true);
+    localAppDataPath = orNoHomeFolder(
+        [] {
+            return sst::plugininfra::paths::bestLibrarySharedVendorFolderPathFor("Surge Synth Team",
+                                                                                 "Surge XT", true);
+        },
+        "Local App Data");
     userDataPath = getOverridenUserPath();
 
     bool isFactoryPortable{false};
@@ -238,12 +270,19 @@ SurgeStorage::SurgeStorage(const SurgeStorage::SurgeStorageConfig &config) : oth
 
         if (!founddir)
         {
-            auto userlower =
-                sst::plugininfra::paths::bestLibrarySharedFolderPathFor(sxtlower, true);
-            auto userreg = sst::plugininfra::paths::bestLibrarySharedFolderPathFor(sxt, true);
+            // with no home these are never real folders, so the search falls through
+            auto userLevel = [](const std::string &name) {
+                return orNoHomeFolder(
+                    [&] {
+                        return sst::plugininfra::paths::bestLibrarySharedFolderPathFor(name, true);
+                    },
+                    "Library");
+            };
+            auto userlower = userLevel(sxtlower);
+            auto userreg = userLevel(sxt);
             auto globallower =
                 sst::plugininfra::paths::bestLibrarySharedFolderPathFor(sxtlower, false);
-            auto globalreg = sst::plugininfra::paths::bestLibrarySharedFolderPathFor(sxt, true);
+            auto globalreg = userLevel(sxt);
 
             for (const auto &p : {userreg, userlower, globalreg, globallower})
             {
@@ -280,7 +319,7 @@ SurgeStorage::SurgeStorage(const SurgeStorage::SurgeStorageConfig &config) : oth
 
     if (userDataPath.empty())
     {
-        userDataPath = calculateStandardUserDataPath(sxt);
+        userDataPath = orNoHomeFolder([&] { return calculateStandardUserDataPath(sxt); });
     }
 
 #elif WINDOWS
