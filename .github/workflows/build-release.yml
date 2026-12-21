@@ -276,7 +276,7 @@ jobs:
         uses: surge-synthesizer/sst-githubactions/send-web-notification@main
         with:
           web_repo: "surge-synth-team.org"
-          event_type: "surge-build-release"
+          event_type: "surge-build-stable"
           name: "surge-xt"
           version: ${{ needs.surge_version.outputs.surge_version }}
           releases: |
