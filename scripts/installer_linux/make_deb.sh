@@ -140,6 +140,9 @@ if [[ -z "${SHLIBS}" ]]; then
     SHLIBS="libc6 (>=2.35), libstdc++6 (>=12), libgcc-s1, libfontconfig1, libfreetype6, libasound2"
 fi
 
+# with only one name, some installers swap out the distro's own alsa package
+SHLIBS=$(sed -E -e ':a' -e 's/(^|, *)libasound2(t64)?( *\([^)]*\))?(,|$)/\1libasound2t64\3 | libasound2\3\4/' -e 'ta' <<< "${SHLIBS}")
+
 # juce dlopens these for the ui and fails without any of them
 DEPENDS="${SHLIBS}"
 for p in libx11-6 libxext6 libxcursor1 libxinerama1 libxrandr2; do
