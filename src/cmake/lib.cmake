@@ -165,65 +165,69 @@ function(surge_make_installers)
     endif()
 
   elseif(WIN32)
-    if (${SURGE_BITNESS} EQUAL 64)
-      set(SURGE_PORTABLE_DIR ${CMAKE_BINARY_DIR}/surge-xt-portable)
-      set(portsst "${SURGE_PORTABLE_DIR}/Surge Synth Team")
-      if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64ec")
-        set(WINARCH "-arm64ec")
-      endif()
-      if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64")
-        set(WINARCH "-arm64")
-      endif()
-      add_custom_command(TARGET surge-xt-distribution
-        POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory ${SURGE_PORTABLE_DIR}
-            COMMAND ${CMAKE_COMMAND} -E rm -rf "${portsst}"
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${portsst}"
-
-            COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT.clap" "${portsst}"
-            COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT Effects.clap" "${portsst}"
-            COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT.exe" "${portsst}"
-            COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT Effects.exe" "${portsst}"
-            COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/surge-xt-cli.exe" "${portsst}"
-            COMMAND ${CMAKE_COMMAND} -E copy_directory "${SURGE_PRODUCT_DIR}/Surge XT.vst3" "${portsst}/Surge XT.vst3"
-            COMMAND ${CMAKE_COMMAND} -E copy_directory "${SURGE_PRODUCT_DIR}/Surge XT Effects.vst3" "${portsst}/Surge XT Effects.vst3"
-
-            COMMAND 7z a -r ${SURGE_XT_DIST_OUTPUT_DIR}/surge-xt-win${SURGE_BITNESS}${SURGE_EXTRA_ZIP_NAME}${WINARCH}-${SXTVER}-pluginsonly.zip "${portsst}/*"
-      )
-      if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64ec" OR
-              "${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64" OR
-      (NOT "${SURGE_EXTRA_ZIP_NAME}" STREQUAL ""))
-        message(STATUS "Not making portable zip with resources for arm or win7")
-      else()
-        add_custom_command(TARGET surge-xt-distribution
-            POST_BUILD
-
-            COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/resources/surge-shared/README_Portable.txt" "${SURGE_PORTABLE_DIR}/README.txt"
-
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${portsst}/SurgeXTData"
-            COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/resources/data" "${portsst}/SurgeXTData"
-
-            COMMAND 7z a -r ${SURGE_XT_DIST_OUTPUT_DIR}/surge-xt-win${SURGE_BITNESS}${SURGE_EXTRA_ZIP_NAME}${WINARCH}-${SXTVER}-portable-install.zip "${SURGE_PORTABLE_DIR}/*"
-            )
+    # surge-xt-distribution restages, which would overwrite the files ci has signed
+    add_custom_target(surge-xt-package)
+    foreach(PKG surge-xt-distribution surge-xt-package)
+      if (${SURGE_BITNESS} EQUAL 64)
+        set(SURGE_PORTABLE_DIR ${CMAKE_BINARY_DIR}/surge-xt-portable)
+        set(portsst "${SURGE_PORTABLE_DIR}/Surge Synth Team")
+        if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64ec")
+          set(WINARCH "-arm64ec")
         endif()
-    else()
-      add_custom_command(TARGET surge-xt-distribution
-        POST_BUILD
-        COMMAND 7z a -r ${SURGE_XT_DIST_OUTPUT_DIR}/surge-xt-win${SURGE_BITNESS}-${SXTVER}-pluginsonly.zip ${SURGE_PRODUCT_DIR}
-      )
-    endif()
-    if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64ec" OR
-        "${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64" OR
-        (NOT "${SURGE_EXTRA_ZIP_NAME}" STREQUAL ""))
-      message(STATUS "Not making installer for arm or juce7")
-    else()
-      if(TARGET innosetup::compiler)
-        add_custom_command(TARGET surge-xt-distribution
+        if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64")
+          set(WINARCH "-arm64")
+        endif()
+        add_custom_command(TARGET ${PKG}
           POST_BUILD
-          WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-          COMMAND innosetup::compiler /O"${SURGE_XT_DIST_OUTPUT_DIR}" /DSURGE_SRC="${CMAKE_SOURCE_DIR}" /DSURGE_BIN="${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/scripts/installer_win/surge${SURGE_BITNESS}.iss"
+              COMMAND ${CMAKE_COMMAND} -E make_directory ${SURGE_PORTABLE_DIR}
+              COMMAND ${CMAKE_COMMAND} -E rm -rf "${portsst}"
+              COMMAND ${CMAKE_COMMAND} -E make_directory "${portsst}"
+
+              COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT.clap" "${portsst}"
+              COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT Effects.clap" "${portsst}"
+              COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT.exe" "${portsst}"
+              COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/Surge XT Effects.exe" "${portsst}"
+              COMMAND ${CMAKE_COMMAND} -E copy "${SURGE_PRODUCT_DIR}/surge-xt-cli.exe" "${portsst}"
+              COMMAND ${CMAKE_COMMAND} -E copy_directory "${SURGE_PRODUCT_DIR}/Surge XT.vst3" "${portsst}/Surge XT.vst3"
+              COMMAND ${CMAKE_COMMAND} -E copy_directory "${SURGE_PRODUCT_DIR}/Surge XT Effects.vst3" "${portsst}/Surge XT Effects.vst3"
+
+              COMMAND 7z a -r ${SURGE_XT_DIST_OUTPUT_DIR}/surge-xt-win${SURGE_BITNESS}${SURGE_EXTRA_ZIP_NAME}${WINARCH}-${SXTVER}-pluginsonly.zip "${portsst}/*"
+        )
+        if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64ec" OR
+                "${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64" OR
+        (NOT "${SURGE_EXTRA_ZIP_NAME}" STREQUAL ""))
+          message(STATUS "Not making portable zip with resources for arm or win7")
+        else()
+          add_custom_command(TARGET ${PKG}
+              POST_BUILD
+
+              COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/resources/surge-shared/README_Portable.txt" "${SURGE_PORTABLE_DIR}/README.txt"
+
+              COMMAND ${CMAKE_COMMAND} -E make_directory "${portsst}/SurgeXTData"
+              COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/resources/data" "${portsst}/SurgeXTData"
+
+              COMMAND 7z a -r ${SURGE_XT_DIST_OUTPUT_DIR}/surge-xt-win${SURGE_BITNESS}${SURGE_EXTRA_ZIP_NAME}${WINARCH}-${SXTVER}-portable-install.zip "${SURGE_PORTABLE_DIR}/*"
+              )
+          endif()
+      else()
+        add_custom_command(TARGET ${PKG}
+          POST_BUILD
+          COMMAND 7z a -r ${SURGE_XT_DIST_OUTPUT_DIR}/surge-xt-win${SURGE_BITNESS}-${SXTVER}-pluginsonly.zip ${SURGE_PRODUCT_DIR}
         )
       endif()
-    endif()
+      if ("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64ec" OR
+          "${CMAKE_GENERATOR_PLATFORM}" STREQUAL "arm64" OR
+          (NOT "${SURGE_EXTRA_ZIP_NAME}" STREQUAL ""))
+        message(STATUS "Not making installer for arm or juce7")
+      else()
+        if(TARGET innosetup::compiler)
+          add_custom_command(TARGET ${PKG}
+            POST_BUILD
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+            COMMAND innosetup::compiler /O"${SURGE_XT_DIST_OUTPUT_DIR}" /DSURGE_SRC="${CMAKE_SOURCE_DIR}" /DSURGE_BIN="${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/scripts/installer_win/surge${SURGE_BITNESS}.iss"
+          )
+        endif()
+      endif()
+    endforeach()
   endif()
 endfunction()

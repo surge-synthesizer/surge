@@ -46,6 +46,13 @@ jobs:
     name: Release - ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     needs: [ surge_version ]
+    # the azure credential only trusts jobs in this environment
+    environment: ${{ startsWith(matrix.name, 'Windows') && github.repository_owner == 'surge-synthesizer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'windows-signing' || '' }}
+    permissions:
+      contents: read
+      id-token: write  # azure login
+    env:
+      SIGN_WINDOWS: ${{ startsWith(matrix.name, 'Windows') && github.repository_owner == 'surge-synthesizer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
     strategy:
       matrix:
         include:
@@ -110,6 +117,7 @@ jobs:
           os: ${{ runner.os }}
 
 
+      # when signing, only stage here, so the zips and installer hold signed copies
       - name: "Build release version"
         run: |
 
@@ -123,7 +131,56 @@ jobs:
           export SURGE_VERSION="${{ needs.surge_version.outputs.surge_version }}"
 
           cmake -S . -B ./build -DAZURE_PIPELINE=1 -DSURGE_VERSION="${{ needs.surge_version.outputs.surge_version }}" -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmakeArgs }}
-          cmake --build ./build --config Release --target surge-xt-distribution --parallel 3
+          cmake --build ./build --config Release --target ${{ env.SIGN_WINDOWS == 'true' && 'surge-staged-assets' || 'surge-xt-distribution' }} --parallel 3
+
+      - name: "Log in to Azure"
+        if: env.SIGN_WINDOWS == 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: "Sign Windows binaries"
+        if: env.SIGN_WINDOWS == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: oss-baconpaul
+          certificate-profile-name: oss-public-trust
+          files-folder: ${{ github.workspace }}/build/surge_xt_products
+          files-folder-filter: clap,vst3,exe
+          files-folder-recurse: true  # the vst3 is a folder
+
+      - name: "Package Windows zips and installer"
+        if: env.SIGN_WINDOWS == 'true'
+        env:
+          SURGE_VERSION: ${{ needs.surge_version.outputs.surge_version }}  # surge64.iss reads this
+        run: cmake --build ./build --config Release --target surge-xt-package
+
+      # the other windows builds ship only a zip
+      - name: "Sign Windows installer"
+        if: env.SIGN_WINDOWS == 'true' && matrix.name == 'Windows 64-bit'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: oss-baconpaul
+          certificate-profile-name: oss-public-trust
+          files-folder: ${{ github.workspace }}/build/surge-xt-dist
+          files-folder-filter: exe
+
+      # restaging while packaging would silently drop a signature
+      - name: "Check Windows signatures"
+        if: env.SIGN_WINDOWS == 'true'
+        shell: pwsh
+        run: |
+          # 7 staged, the same 7 copied for the zips, and the installer
+          $expected = ${{ matrix.name == 'Windows 64-bit' && 15 || 14 }}
+          $files = @(Get-ChildItem build/surge_xt_products, build/surge-xt-portable, build/surge-xt-dist -File -Recurse | Where-Object Extension -in .clap, .vst3, .exe)
+          $sigs = @($files | ForEach-Object { Get-AuthenticodeSignature -LiteralPath $_.FullName })
+          $sigs | Format-List Path, Status, StatusMessage, SignerCertificate, TimeStamperCertificate
+          if ($sigs.Count -ne $expected) { throw "Expected $expected files, found $($sigs.Count)" }
+          if ($sigs | Where-Object { $_.Status -ne 'Valid' -or -not $_.TimeStamperCertificate }) { throw "Unsigned or untimestamped files" }
 
       - name: "Show installer directory"
         run: |
