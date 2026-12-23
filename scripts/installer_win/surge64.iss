@@ -1,5 +1,5 @@
 #define MyAppPublisher "Surge Synth Team"
-#define MyAppURL "https://www.surge-synth-team.org/"
+#define MyAppURL "https://surge-synth-team.org/"
 #define MyAppName "Surge XT"
 #define MyAppNameCondensed "SurgeXT"
 #define MyAppVersion GetEnv('SURGE_VERSION')
