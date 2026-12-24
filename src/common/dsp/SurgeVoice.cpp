@@ -242,6 +242,7 @@ SurgeVoice::SurgeVoice(SurgeStorage *storage, SurgeSceneStorage *oscene, pdata *
     // init subcomponents
     for (int i = 0; i < n_oscs; i++)
     {
+        osc[i] = nullptr;
         osctype[i] = -1;
     }
 
@@ -533,6 +534,12 @@ void SurgeVoice::switch_toggled()
     {
         if (osctype[i] != scene->osc[i].type.val.i)
         {
+            if (osc[i])
+            {
+                osc[i]->~Oscillator();
+                osc[i] = nullptr;
+            }
+
             bool nzid = scene->drift.extend_range;
             osc[i] = spawn_osc(scene->osc[i].type.val.i, storage, &scene->osc[i], localcopy,
                                this->paramptrUnmod, oscbuffer[i]);

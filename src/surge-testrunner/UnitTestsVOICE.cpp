@@ -27,12 +27,37 @@
 
 #include "HeadlessUtils.h"
 #include "Player.h"
+#include "SurgeMemoryPools.h"
+#include "SurgeVoice.h"
 
 #include "catch2/catch_amalgamated.hpp"
 
 #include "UnitTestUtilities.h"
 
 using namespace Surge::Test;
+
+TEST_CASE("Changing an oscillator type releases its state", "[voice]")
+{
+    auto s = Surge::Headless::createSurge(48000);
+    auto &scene = s->storage.getPatch().scene[0];
+    auto &pool = s->storage.memoryPools->twistStates;
+
+    scene.osc[0].type.val.i = ot_twist;
+    s->storage.memoryPools->resetOscillatorPools(&s->storage);
+    const auto available = pool.position;
+    REQUIRE(available > 0);
+
+    s->playNote(0, 60, 127, 0);
+    REQUIRE(pool.position == available - 1);
+
+    scene.osc[0].type.val.i = ot_sine;
+    for (auto *voice : s->voices[0])
+    {
+        voice->switch_toggled();
+    }
+
+    REQUIRE(pool.position == available);
+}
 
 TEST_CASE("Release by Note ID", "[voice]")
 {
