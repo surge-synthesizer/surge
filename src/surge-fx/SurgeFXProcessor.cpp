@@ -171,8 +171,6 @@ SurgefxAudioProcessor::SurgefxAudioProcessor()
         }
     }
 
-    paramChangeListener = []() {};
-
     oscHandler.initOSC(this, storage);
 }
 
