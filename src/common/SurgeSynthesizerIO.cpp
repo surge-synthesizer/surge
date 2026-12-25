@@ -674,8 +674,6 @@ void SurgeSynthesizer::savePatch(bool factoryInPlace, bool skipOverwrite)
         storage.reportError(oss.str(), "Patch Write Error");
         return;
     }
-
-    storage.getPatch().isDirty = false;
 }
 
 void SurgeSynthesizer::savePatchToPath(fs::path filename, bool refreshPatchList)
