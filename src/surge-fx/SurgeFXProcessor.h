@@ -313,7 +313,12 @@ class SurgefxAudioProcessor : public juce::AudioProcessor,
             resetFxParams(true);
         }
 
-        paramChangeListener();
+        // the constructor posts an update, which can land before any editor sets this
+        if (paramChangeListener)
+        {
+            paramChangeListener();
+        }
+
         for (int i = 0; i < n_fx_params; ++i)
             if (wasParamFeatureChanged[i])
             {
@@ -536,12 +541,12 @@ class SurgefxAudioProcessor : public juce::AudioProcessor,
     bool_param_t *fxDeactivatedParams[n_fx_params];
     int_param_t *fxType;
 
-    std::atomic<int> paramFeatures[n_fx_params];
-    std::atomic<bool> changedParams[n_fx_params + 1];
-    std::atomic<float> changedParamsValue[n_fx_params + 1];
-    std::atomic<bool> isUserEditing[n_fx_params + 1];
-    std::atomic<bool> wasParamFeatureChanged[n_fx_params];
-    std::function<void()> paramChangeListener;
+    std::atomic<int> paramFeatures[n_fx_params]{};
+    std::atomic<bool> changedParams[n_fx_params + 1]{};
+    std::atomic<float> changedParamsValue[n_fx_params + 1]{};
+    std::atomic<bool> isUserEditing[n_fx_params + 1]{};
+    std::atomic<bool> wasParamFeatureChanged[n_fx_params]{};
+    std::function<void()> paramChangeListener{nullptr};
 
     float lastBPM = -1;
     bool supressParameterUpdates = false;
