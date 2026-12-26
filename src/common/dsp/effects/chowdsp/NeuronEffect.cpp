@@ -127,7 +127,11 @@ void NeuronEffect::set_params()
     delay2Smooth.setTargetValue(delayTimeSec2 * 0.5f * storage->samplerate * os.getOSRatio());
 
     // modulation settings
-    int mwave = *pd_int[neuron_lfo_wave];
+    // the menu lists the waves in a different order from the LFO
+    using lfo_t = Surge::ModControl;
+    static constexpr int menuToLFO[] = {lfo_t::mod_sine,  lfo_t::mod_tri, lfo_t::mod_saw,
+                                        lfo_t::mod_noise, lfo_t::mod_snh, lfo_t::mod_square};
+    int mwave = menuToLFO[limit_range(*pd_int[neuron_lfo_wave], 0, 5)];
     float rate =
         storage->envelope_rate_linear(-limit_range(*pd_float[neuron_lfo_rate], -8.f, 10.f)) *
         (fxdata->p[neuron_lfo_rate].temposync ? storage->temposyncratio : 1.f);

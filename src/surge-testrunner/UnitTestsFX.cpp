@@ -38,6 +38,7 @@
 #include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
+#include "chowdsp/NeuronEffect.h"
 
 using namespace Surge::Test;
 
@@ -1545,6 +1546,45 @@ TEST_CASE("Distortion Digital Waveshaper Does Not Diverge", "[fx]")
         // Normal output should stay well under 10; divergence reaches ~1e7
         INFO("Max output amplitude: " << maxOut);
         REQUIRE(maxOut < 7.9f);
+    }
+}
+
+TEST_CASE("Neuron Plays The Waveform Its Menu Names", "[fx]")
+{
+    auto render = [](int wave, std::string &label) {
+        auto surge = Surge::Headless::createSurge(48000);
+        REQUIRE(surge);
+        Surge::Test::setFX(surge, 0, fxt_neuron);
+
+        auto &patch = surge->storage.getPatch();
+        auto *p = patch.fx[0].p;
+        p[chowdsp::NeuronEffect::neuron_lfo_wave].val.i = wave;
+        p[chowdsp::NeuronEffect::neuron_lfo_rate].val.f = 4.f;
+        p[chowdsp::NeuronEffect::neuron_lfo_depth].val.f = 0.05f;
+        label = p[chowdsp::NeuronEffect::neuron_lfo_wave].get_display();
+        patch.copy_globaldata(patch.globaldata);
+        surge->fx[0]->init();
+
+        std::vector<float> output;
+        float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+        for (int b = 0; b < 500; ++b)
+        {
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+                L[s] = R[s] = 0.25f * std::sin(0.05f * (b * BLOCK_SIZE + s));
+            surge->fx[0]->process(L, R);
+            output.insert(output.end(), L, L + BLOCK_SIZE);
+        }
+        return output;
+    };
+
+    // only the random waves differ between two fresh instances
+    for (int wave = 0; wave < 6; ++wave)
+    {
+        std::string label;
+        auto first = render(wave, label);
+        auto second = render(wave, label);
+        INFO("Waveform " << wave << " " << label);
+        REQUIRE((first != second) == (label == "Noise" || label == "Sample & Hold"));
     }
 }
 
