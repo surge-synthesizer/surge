@@ -1,0 +1,24 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "timing": {"class": "group", "label": "Stereo Delay", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "left": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Left Time", "position": {"x": 21, "y": 26, "w": 54, "h": 54}},
+    "input": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "label": "Input Pan", "position": {"x": 94, "y": 44, "w": 36, "h": 36}},
+    "right": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Right Time", "position": {"x": 149, "y": 26, "w": 54, "h": 54}},
+    "rightPower": {"class": "light", "binding": {"type": "fx-param", "index": 1}, "position": {"x": 196, "y": 24, "w": 10, "h": 10}},
+    "fbacklab": {"class": "group", "label": "Feedback", "position": {"x": 4, "y": 108, "w": 96, "h": 18}},
+    "feedback": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Amount", "position": {"x": 8, "y": 134, "w": 36, "h": 36}},
+    "cross": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Crossfeed", "position": {"x": 60, "y": 134, "w": 36, "h": 36}},
+    "filterlab": {"class": "group", "label": "Filter", "position": {"x": 124, "y": 108, "w": 96, "h": 18}},
+    "locut": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Low Cut", "position": {"x": 128, "y": 134, "w": 36, "h": 36}},
+    "locutPower": {"class": "light", "binding": {"type": "fx-param", "index": 4}, "position": {"x": 159, "y": 130, "w": 10, "h": 10}},
+    "hicut": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "High Cut", "position": {"x": 180, "y": 134, "w": 36, "h": 36}},
+    "hicutPower": {"class": "light", "binding": {"type": "fx-param", "index": 5}, "position": {"x": 211, "y": 130, "w": 10, "h": 10}},
+    "modlab": {"class": "group", "label": "Modulation", "position": {"x": 4, "y": 194, "w": 96, "h": 18}},
+    "rate": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Rate", "position": {"x": 8, "y": 220, "w": 36, "h": 36}},
+    "depth": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Depth", "position": {"x": 60, "y": 220, "w": 36, "h": 36}},
+    "outlab": {"class": "group", "label": "Output", "position": {"x": 124, "y": 194, "w": 96, "h": 18}},
+    "width": {"class": "knob", "binding": {"type": "fx-param", "index": 11}, "label": "Width", "position": {"x": 128, "y": 220, "w": 36, "h": 36}},
+    "mix": {"class": "knob", "binding": {"type": "fx-param", "index": 10}, "label": "Mix", "position": {"x": 180, "y": 220, "w": 36, "h": 36}}
+  }
+}

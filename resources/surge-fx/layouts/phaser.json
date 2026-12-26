@@ -1,0 +1,22 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "section0_0": {"class": "group", "label": "Modulation", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Rate", "position": {"x": 8, "y": 29, "w": 36, "h": 36}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Depth", "position": {"x": 60, "y": 29, "w": 36, "h": 36}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "Stereo", "position": {"x": 128, "y": 29, "w": 36, "h": 36}},
+    "knob10": {"class": "knob", "binding": {"type": "fx-param", "index": 10}, "label": "Waveform", "position": {"x": 180, "y": 29, "w": 36, "h": 36}},
+    "section1_0": {"class": "group", "label": "Phase Stages", "position": {"x": 4, "y": 96, "w": 216, "h": 18}},
+    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "label": "Count", "position": {"x": 8, "y": 122, "w": 36, "h": 36}},
+    "knob9": {"class": "knob", "binding": {"type": "fx-param", "index": 9}, "label": "Spread", "position": {"x": 60, "y": 122, "w": 36, "h": 36}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Center", "position": {"x": 128, "y": 122, "w": 36, "h": 36}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Sharpness", "position": {"x": 180, "y": 122, "w": 36, "h": 36}},
+    "section2_0": {"class": "group", "label": "Feedback", "position": {"x": 4, "y": 190, "w": 96, "h": 18}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Amount", "position": {"x": 8, "y": 217, "w": 36, "h": 36}},
+    "knob11": {"class": "knob", "binding": {"type": "fx-param", "index": 11}, "label": "Tone", "position": {"x": 60, "y": 217, "w": 36, "h": 36}},
+    "light11": {"class": "light", "binding": {"type": "fx-param", "index": 11}, "position": {"x": 91, "y": 213, "w": 10, "h": 10}},
+    "section2_1": {"class": "group", "label": "Output", "position": {"x": 124, "y": 190, "w": 96, "h": 18}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Width", "position": {"x": 128, "y": 217, "w": 36, "h": 36}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Mix", "position": {"x": 180, "y": 217, "w": 36, "h": 36}}
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "drive": {"class": "group", "label": "Drive", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Amount", "position": {"x": 56, "y": 23, "w": 34, "h": 34}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "Feedback", "position": {"x": 134, "y": 23, "w": 34, "h": 34}},
+    "section1_0": {"class": "group", "label": "Pre EQ", "position": {"x": 4, "y": 72, "w": 216, "h": 18}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Gain", "position": {"x": 10, "y": 93, "w": 32, "h": 32}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Frequency", "position": {"x": 62, "y": 93, "w": 32, "h": 32}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Bandwidth", "position": {"x": 130, "y": 93, "w": 32, "h": 32}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "High Cut", "position": {"x": 182, "y": 93, "w": 32, "h": 32}},
+    "power3": {"class": "light", "binding": {"type": "fx-param", "index": 3}, "position": {"x": 211, "y": 90, "w": 10, "h": 10}},
+    "section2_0": {"class": "group", "label": "Post EQ", "position": {"x": 4, "y": 142, "w": 216, "h": 18}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Gain", "position": {"x": 10, "y": 163, "w": 32, "h": 32}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Frequency", "position": {"x": 62, "y": 163, "w": 32, "h": 32}},
+    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "label": "Bandwidth", "position": {"x": 130, "y": 163, "w": 32, "h": 32}},
+    "knob9": {"class": "knob", "binding": {"type": "fx-param", "index": 9}, "label": "High Cut", "position": {"x": 182, "y": 163, "w": 32, "h": 32}},
+    "power9": {"class": "light", "binding": {"type": "fx-param", "index": 9}, "position": {"x": 211, "y": 160, "w": 10, "h": 10}},
+    "model": {"class": "group", "label": "Model", "position": {"x": 4, "y": 212, "w": 134, "h": 18}},
+    "knob11": {"class": "choice", "binding": {"type": "fx-param", "index": 11}, "label": "", "position": {"x": 9, "y": 238, "w": 124, "h": 25}},
+    "output": {"class": "group", "label": "Output", "position": {"x": 153, "y": 212, "w": 67, "h": 18}},
+    "knob10": {"class": "knob", "binding": {"type": "fx-param", "index": 10}, "label": "Gain", "position": {"x": 169, "y": 232, "w": 34, "h": 34}}
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "section0_0": {"class": "group", "label": "LFO Rates", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "LFO 1", "position": {"x": 56, "y": 23, "w": 34, "h": 34}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "LFO 2", "position": {"x": 134, "y": 23, "w": 34, "h": 34}},
+    "section1_0": {"class": "group", "label": "Delay Line", "position": {"x": 4, "y": 72, "w": 96, "h": 18}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Clock", "position": {"x": 10, "y": 93, "w": 32, "h": 32}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "Type", "position": {"x": 62, "y": 93, "w": 32, "h": 32}},
+    "section1_1": {"class": "group", "label": "LFO Depths", "position": {"x": 124, "y": 72, "w": 96, "h": 18}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "LFO 1", "position": {"x": 130, "y": 93, "w": 32, "h": 32}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "LFO 2", "position": {"x": 182, "y": 93, "w": 32, "h": 32}},
+    "section2_0": {"class": "group", "label": "Filters", "position": {"x": 4, "y": 142, "w": 96, "h": 18}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Input", "position": {"x": 10, "y": 163, "w": 32, "h": 32}},
+    "knob11": {"class": "knob", "binding": {"type": "fx-param", "index": 11}, "label": "Output", "position": {"x": 62, "y": 163, "w": 32, "h": 32}},
+    "section2_1": {"class": "group", "label": "Color", "position": {"x": 124, "y": 142, "w": 96, "h": 18}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Saturate", "position": {"x": 130, "y": 163, "w": 32, "h": 32}},
+    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "label": "Feedback", "position": {"x": 182, "y": 163, "w": 32, "h": 32}},
+    "section3_0": {"class": "group", "label": "Output", "position": {"x": 4, "y": 212, "w": 216, "h": 18}},
+    "knob9": {"class": "knob", "binding": {"type": "fx-param", "index": 9}, "label": "Width", "position": {"x": 57, "y": 233, "w": 32, "h": 32}},
+    "knob10": {"class": "knob", "binding": {"type": "fx-param", "index": 10}, "label": "Mix", "position": {"x": 135, "y": 233, "w": 32, "h": 32}}
+  }
+}
