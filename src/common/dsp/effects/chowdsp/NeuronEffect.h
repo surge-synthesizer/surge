@@ -80,8 +80,12 @@ class NeuronEffect : public Effect
 
     virtual void init_ctrltypes() override;
     virtual void init_default_values() override;
+    virtual void handleStreamingMismatches(int streamingRevision,
+                                           int currentSynthStreamingRevision) override;
     virtual const char *group_label(int id) override;
     virtual int group_label_ypos(int id) override;
+
+    static void remapLegacyWaveform(FxStorage *fxdata);
 
   private:
     void set_params();
@@ -115,9 +119,12 @@ class NeuronEffect : public Effect
     lipol_ps_blocksz makeup alignas(16), width alignas(16), outgain alignas(16);
     chowdsp::DelayLine<float, chowdsp::DelayLineInterpolationTypes::Linear> delay1{1 << 18};
     chowdsp::DelayLine<float, chowdsp::DelayLineInterpolationTypes::Linear> delay2{1 << 18};
-    Oversampling<2, BLOCK_SIZE> os;
+    using oversampling_t = Oversampling<2, BLOCK_SIZE>;
+    oversampling_t os;
 
-    Surge::ModControl modLFO;
+    sst::basic_blocks::modulators::FXModControl<
+        oversampling_t::getUpBlockSize(), sst::basic_blocks::modulators::RandomBehavior::rnd_single>
+        modLFO;
 };
 
 } // namespace chowdsp

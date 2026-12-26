@@ -26,6 +26,7 @@
 #include "DebugHelpers.h"
 #include "UserDefaults.h"
 #include "PhaserEffect.h"
+#include "chowdsp/NeuronEffect.h"
 #include "sst/basic-blocks/dsp/Clippers.h"
 #include <fmt/core.h>
 
@@ -714,6 +715,11 @@ void SurgefxAudioProcessor::setStateInformation(const void *data, int sizeInByte
             if (streamingVersion < 3 && effectNum == fxt_phaser)
             {
                 PhaserEffect::remapLegacyWaveform(fxstorage);
+            }
+
+            if (streamingVersion < 3 && effectNum == fxt_neuron)
+            {
+                chowdsp::NeuronEffect::remapLegacyWaveform(fxstorage);
             }
 
             for (auto &p : fxstorage->p)
