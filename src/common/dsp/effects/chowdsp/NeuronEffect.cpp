@@ -231,7 +231,7 @@ void NeuronEffect::init_ctrltypes()
     fxdata->p[neuron_comb_sep].posy_offset = 3;
 
     fxdata->p[neuron_lfo_wave].set_name("Waveform");
-    fxdata->p[neuron_lfo_wave].set_type(ct_fxlfowave);
+    fxdata->p[neuron_lfo_wave].set_type(ct_fxlfowave_extended);
     fxdata->p[neuron_lfo_wave].posy_offset = 5;
 
     fxdata->p[neuron_lfo_rate].set_name("Rate");
@@ -269,6 +269,36 @@ void NeuronEffect::init_default_values()
 
     fxdata->p[neuron_width].val.f = 0.0f;
     fxdata->p[neuron_gain].val.f = 0.0f;
+}
+
+void NeuronEffect::handleStreamingMismatches(int streamingRevision,
+                                             int currentSynthStreamingRevision)
+{
+    // XT 1.4.0 and 1.4.1 (revision 31) already played the new order, just under the old names
+    if (streamingRevision < 30)
+    {
+        remapLegacyWaveform(fxdata);
+    }
+}
+
+void NeuronEffect::remapLegacyWaveform(FxStorage *fxdata)
+{
+    auto &wave = fxdata->p[neuron_lfo_wave].val.i;
+
+    switch (wave)
+    {
+    case 3:
+        wave = decltype(modLFO)::mod_noise;
+        break;
+    case 4:
+        wave = decltype(modLFO)::mod_snh;
+        break;
+    case 5:
+        wave = decltype(modLFO)::mod_square;
+        break;
+    default:
+        break;
+    }
 }
 
 } // namespace chowdsp
