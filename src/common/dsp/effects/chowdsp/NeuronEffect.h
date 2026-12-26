@@ -121,9 +121,13 @@ class NeuronEffect : public Effect
     lipol_ps_blocksz makeup alignas(16), width alignas(16), outgain alignas(16);
     chowdsp::DelayLine<float, chowdsp::DelayLineInterpolationTypes::Linear> delay1{1 << 18};
     chowdsp::DelayLine<float, chowdsp::DelayLineInterpolationTypes::Linear> delay2{1 << 18};
-    Oversampling<2, BLOCK_SIZE> os;
+    using oversampling_t = Oversampling<2, BLOCK_SIZE>;
+    oversampling_t os;
 
-    Surge::ModControl modLFO;
+    // steps once per oversampled sample, so its block is the oversampled one
+    sst::basic_blocks::modulators::FXModControl<
+        oversampling_t::getUpBlockSize(), sst::basic_blocks::modulators::RandomBehavior::rnd_single>
+        modLFO;
 };
 
 } // namespace chowdsp

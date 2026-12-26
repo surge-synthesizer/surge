@@ -38,6 +38,7 @@
 #include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
+#include "chowdsp/NeuronEffect.h"
 
 using namespace Surge::Test;
 
@@ -1546,6 +1547,49 @@ TEST_CASE("Distortion Digital Waveshaper Does Not Diverge", "[fx]")
         INFO("Max output amplitude: " << maxOut);
         REQUIRE(maxOut < 7.9f);
     }
+}
+
+TEST_CASE("Neuron Modulation Is Smooth Across Blocks", "[fx]")
+{
+    using chowdsp::NeuronEffect;
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    Surge::Test::setFX(surge, 0, fxt_neuron);
+
+    auto &patch = surge->storage.getPatch();
+    auto *p = patch.fx[0].p;
+    p[NeuronEffect::neuron_comb_freq].val.f = -12.f;
+    p[NeuronEffect::neuron_lfo_wave].val.i = 0; // Sine
+    p[NeuronEffect::neuron_lfo_rate].val.f = 5.f;
+    p[NeuronEffect::neuron_lfo_depth].val.f = 0.25f;
+    patch.copy_globaldata(patch.globaldata);
+
+    // Add up how sharply the output bends at each position in the block. If the modulation
+    // jumps between blocks, one position stands out.
+    double bend[BLOCK_SIZE]{}, total = 0;
+    float before = 0, last = 0;
+    float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+    for (int b = 0; b < 1000; ++b)
+    {
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            L[s] = R[s] = 0.25f * std::sin(0.05f * (b * BLOCK_SIZE + s));
+        surge->fx[0]->process(L, R);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+        {
+            if (b >= 100)
+            {
+                auto amount = std::fabs(L[s] - 2 * last + before);
+                bend[s] += amount;
+                total += amount;
+            }
+            before = last;
+            last = L[s];
+        }
+    }
+    auto sharpest = *std::max_element(bend, bend + BLOCK_SIZE) * BLOCK_SIZE / total;
+    INFO("The sharpest position bends " << sharpest << " times the average");
+    REQUIRE(total > 0);
+    REQUIRE(sharpest < 1.5);
 }
 
 TEST_CASE("Stopping Sound Clears Poisoned FX State", "[fx]") // See issue 8240
