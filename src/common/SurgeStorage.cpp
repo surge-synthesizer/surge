@@ -195,6 +195,7 @@ SurgeStorage::SurgeStorage(const SurgeStorage::SurgeStorageConfig &config) : oth
                 poly_aftertouch[s][c][cc] = 0.f;
 
     memset(&audio_in[0][0], 0, 2 * BLOCK_SIZE_OS * sizeof(float));
+    memset(&audio_in_nonOS[0][0], 0, 2 * BLOCK_SIZE * sizeof(float));
 
     bool hasSuppliedDataPath = !suppliedDataPath.empty();
     std::string buildOverrideDataPath;
