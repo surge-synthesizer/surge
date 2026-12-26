@@ -83,6 +83,12 @@ juce_add_plugin(${PROJECT_NAME}
   FORMATS ${SURGE_JUCE_FORMATS}
 )
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND NOT MSVC AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 23)
+  # Clang diagnoses HarfBuzz's variable-length table members as fixed-size arrays.
+  set_property(SOURCE "${JUCE_MODULES_DIR}/juce_graphics/juce_graphics_Harfbuzz.cpp"
+    TARGET_DIRECTORY ${PROJECT_NAME} sst-jucegui APPEND PROPERTY COMPILE_OPTIONS -Wno-error=array-bounds)
+endif()
+
 target_sources(${PROJECT_NAME} PRIVATE
   SurgeFXEditor.cpp
   SurgeFXEditor.h
