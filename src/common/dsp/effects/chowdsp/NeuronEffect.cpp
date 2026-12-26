@@ -274,7 +274,6 @@ void NeuronEffect::init_default_values()
 void NeuronEffect::handleStreamingMismatches(int streamingRevision,
                                              int currentSynthStreamingRevision)
 {
-    // XT 1.4.0 and 1.4.1 (revision 31) already played the new order, just under the old names
     if (streamingRevision < 30)
     {
         remapLegacyWaveform(fxdata);

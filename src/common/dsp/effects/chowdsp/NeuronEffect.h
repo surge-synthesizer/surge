@@ -85,8 +85,6 @@ class NeuronEffect : public Effect
     virtual const char *group_label(int id) override;
     virtual int group_label_ypos(int id) override;
 
-    // From the ct_fxlfowave order to the ct_fxlfowave_extended one. Shared by the synth patch
-    // stream and the surge-fx plugin.
     static void remapLegacyWaveform(FxStorage *fxdata);
 
   private:
@@ -124,7 +122,6 @@ class NeuronEffect : public Effect
     using oversampling_t = Oversampling<2, BLOCK_SIZE>;
     oversampling_t os;
 
-    // steps once per oversampled sample, so its block is the oversampled one
     sst::basic_blocks::modulators::FXModControl<
         oversampling_t::getUpBlockSize(), sst::basic_blocks::modulators::RandomBehavior::rnd_single>
         modLFO;
