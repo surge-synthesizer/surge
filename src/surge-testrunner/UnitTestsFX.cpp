@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <memory>
 #include <set>
 
 #include "HeadlessUtils.h"
@@ -868,6 +869,31 @@ struct InParamsGroup
         memcpy(surgeStorage->audio_in_nonOS[1], audioRightInput, BLOCK_SIZE * sizeof(float));
     }
 };
+
+TEST_CASE("Storage Starts With Silent Audio Inputs", "[fx]")
+{
+    // dirty memory, so that anything the constructor leaves alone shows up
+    std::vector<unsigned char> memory(sizeof(SurgeStorage) + alignof(SurgeStorage), 0x3F);
+    void *place = memory.data();
+    auto space = memory.size();
+    REQUIRE(std::align(alignof(SurgeStorage), sizeof(SurgeStorage), place, space));
+
+    auto config = SurgeStorage::SurgeStorageConfig::fromDataPath("");
+    config.createUserDirectory = false;
+    config.scanWavetableAndPatches = false;
+    auto *storage = ::new (place) SurgeStorage(config);
+
+    float loudest = 0.f;
+    for (int c = 0; c < 2; ++c)
+    {
+        for (int s = 0; s < BLOCK_SIZE_OS; ++s)
+            loudest = std::max(loudest, std::fabs(storage->audio_in[c][s]));
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            loudest = std::max(loudest, std::fabs(storage->audio_in_nonOS[c][s]));
+    }
+    storage->~SurgeStorage();
+    REQUIRE(loudest == 0.f);
+}
 
 TEST_CASE("Audio Input Effect", "[fx]")
 {
