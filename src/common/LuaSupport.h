@@ -82,10 +82,12 @@ bool parseStringDefiningFunction(lua_State *L, const std::string &definition,
  * Return an integer which is the number of the functions which were resolved and
  * the number which were nil. If the function returns 0 errorMessage will be populated
  * with something.
+ *
+ * The lua code runs in the surge environment, with the given EnvironmentFeatures.
  */
 int parseStringDefiningMultipleFunctions(lua_State *L, const std::string &definition,
                                          const std::vector<std::string> &functions,
-                                         std::string &errorMessage);
+                                         std::string &errorMessage, uint64_t features = 0);
 
 /*
  * Call this function with the top of your stack being a

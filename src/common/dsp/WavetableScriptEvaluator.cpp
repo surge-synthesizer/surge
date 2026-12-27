@@ -346,7 +346,7 @@ struct LuaWTEvaluator::Details
             auto wg = Surge::LuaSupport::SGLD("WavetableScript::details::makeValid", L);
             std::string emsg;
             auto res = Surge::LuaSupport::parseStringDefiningMultipleFunctions(
-                L, script, {"init", "generate"}, emsg);
+                L, script, {"init", "generate"}, emsg, wtsFeatures);
             if (!res)
             {
                 std::ostringstream oss;

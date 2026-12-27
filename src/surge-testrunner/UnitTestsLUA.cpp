@@ -425,6 +425,69 @@ end
     }
 }
 
+TEST_CASE("Script Body Is Sandboxed", "[lua]")
+{
+    auto *L = luaL_newstate();
+    REQUIRE(L);
+    luaL_openlibs(L);
+    std::string err;
+
+    SECTION("Blocked Globals Are Not Reachable")
+    {
+        for (const std::string name :
+             {"os", "io", "package", "require", "debug", "load", "loadstring", "loadfile", "dofile",
+              "getmetatable", "getfenv", "setfenv", "_G", "jit"})
+        {
+            INFO("Checking " << name);
+            auto fn = "local found = " + name + "\nfunction leaked() return found ~= nil end";
+            REQUIRE(Surge::LuaSupport::parseStringDefiningFunction(L, fn, "leaked", err));
+            REQUIRE(lua_pcall(L, 0, 1, 0) == LUA_OK);
+            REQUIRE(lua_isboolean(L, -1));
+            REQUIRE(!lua_toboolean(L, -1));
+            lua_pop(L, 1);
+        }
+    }
+
+    SECTION("Local Helpers Are Sandboxed")
+    {
+        auto fn = R"FN(
+local function helper() return os ~= nil end
+function leaked() return helper() end
+)FN";
+        REQUIRE(Surge::LuaSupport::parseStringDefiningFunction(L, fn, "leaked", err));
+        REQUIRE(lua_pcall(L, 0, 1, 0) == LUA_OK);
+        REQUIRE(lua_isboolean(L, -1));
+        REQUIRE(!lua_toboolean(L, -1));
+        lua_pop(L, 1);
+    }
+
+    SECTION("Select And Assert Are Available")
+    {
+        auto fn = R"FN(
+local function count(...) return select("#", ...) end
+assert(count(1, 2) == 2)
+function counted() assert(true) return select("#", 1, 2, 3) end
+)FN";
+        REQUIRE(Surge::LuaSupport::parseStringDefiningFunction(L, fn, "counted", err));
+        REQUIRE(Surge::LuaSupport::setSurgeFunctionEnvironment(
+            L, Surge::LuaSupport::EnvironmentFeatures::BASE));
+        REQUIRE(lua_pcall(L, 0, 1, 0) == LUA_OK);
+        REQUIRE(lua_tonumber(L, -1) == 3);
+        lua_pop(L, 1);
+    }
+
+    SECTION("Bytecode Is Rejected")
+    {
+        REQUIRE(!Surge::LuaSupport::parseStringDefiningFunction(L, "\x1bLua", "process", err));
+        INFO(err);
+        REQUIRE(err.find("attempt to load") != std::string::npos);
+        lua_pop(L, 1);
+    }
+
+    REQUIRE(lua_gettop(L) == 0);
+    lua_close(L);
+}
+
 struct formulaObservation
 {
     formulaObservation(int ip, float fp, float va)
@@ -963,6 +1026,24 @@ end)FN");
     }
 }
 
+TEST_CASE("Formula Script Body Is Sandboxed", "[formula]")
+{
+    SurgeStorage storage;
+    auto *fs = &storage.getPatch().formulamods[0][0];
+    fs->setFormula(R"FN(
+local body_leaks = os ~= nil or real_fft ~= nil
+local function helper_leaks() return os ~= nil end
+function process(state)
+    state.output = (body_leaks or helper_leaks()) and 1 or 0.25
+    return state
+end
+)FN");
+    auto runs = runFormula(&storage, fs, 0.1, 1);
+    REQUIRE(!runs.empty());
+    for (const auto &r : runs)
+        REQUIRE(r.v == Approx(0.25));
+}
+
 TEST_CASE("Shared Table", "[formula]")
 {
     SECTION("Shared Table Persists Across Multiple Runs")
@@ -1131,6 +1212,30 @@ end
             }
         }
     }
+}
+
+TEST_CASE("Wavetable Script Body Is Sandboxed", "[wts]")
+{
+    const std::string s = R"FN(
+local body_leaks = os ~= nil
+local body_has_fft = real_fft ~= nil
+local function helper_leaks() return os ~= nil end
+function generate(wt)
+    local ok = body_has_fft and not body_leaks and not helper_leaks()
+    return math.full(wt.sample_count, ok and 0.25 or 1)
+end
+        )FN";
+    auto la = std::make_unique<Surge::WavetableScript::LuaWTEvaluator>();
+    la->setResolution(64);
+    la->setStorage(nullptr);
+    la->setFrameCount(1);
+    la->setScript(s);
+
+    auto fr = la->getFrame(0);
+    REQUIRE(fr.has_value());
+    REQUIRE(fr->size() == 64);
+    for (auto v : *fr)
+        REQUIRE(v == Approx(0.25));
 }
 
 TEST_CASE("Wavetable Script Snapshots", "[wts]")
