@@ -39,6 +39,7 @@
 #include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
+#include "WaveShaperEffect.h"
 #include "chowdsp/NeuronEffect.h"
 
 using namespace Surge::Test;
@@ -726,6 +727,57 @@ TEST_CASE("Waveshaper Pops", "[fx]")
                           << std::setprecision(7) << surge->output[1][s] << std::endl;
             }
 #endif
+        }
+    }
+}
+
+TEST_CASE("Waveshaper Drive And Gain Can Be Modulated", "[fx]")
+{
+    auto render = [](int param, bool extended, float value, float modDepth) {
+        auto surge = Surge::Headless::createSurge(48000);
+        REQUIRE(surge);
+        surge->changeModulatorSmoothing(Modulator::SmoothingMode::DIRECT);
+        Surge::Test::setFX(surge, 0, fxt_waveshaper);
+
+        // so that every render starts the note the same way
+        surge->storage.getPatch().scene[0].osc[0].retrigger.val.b = true;
+
+        auto *p = surge->storage.getPatch().fx[0].p;
+        p[WaveShaperEffect::ws_shaper].val.i = (int)sst::waveshapers::WaveshaperType::wst_soft;
+        p[param].set_extend_range(extended);
+        p[param].val.f = value;
+        REQUIRE(surge->setModDepth01(p[param].id, ms_ctrl1, 0, 0, modDepth));
+        surge->setMacroParameter01(0, 1.f);
+
+        for (int b = 0; b < 500; ++b)
+            surge->process();
+
+        std::vector<float> result;
+        surge->playNote(0, 60, 100, 0);
+        for (int b = 0; b < 200; ++b)
+        {
+            surge->process();
+            result.insert(result.end(), surge->output[0], surge->output[0] + BLOCK_SIZE);
+        }
+        return result;
+    };
+
+    auto largestDifference = [](const std::vector<float> &a, const std::vector<float> &b) {
+        float difference = 0.f;
+        for (size_t i = 0; i < a.size(); ++i)
+            difference = std::max(difference, std::fabs(a[i] - b[i]));
+        return difference;
+    };
+
+    for (int param : {WaveShaperEffect::ws_drive, WaveShaperEffect::ws_postboost})
+    {
+        DYNAMIC_SECTION((param == WaveShaperEffect::ws_drive ? "Drive" : "Gain"))
+        {
+            // the slider spans 48 dB, or 96 dB when extended
+            auto sliderAt12dB = render(param, false, 12.f, 0.f);
+            REQUIRE(largestDifference(sliderAt12dB, render(param, false, 0.f, 0.f)) > 0.05);
+            REQUIRE(largestDifference(sliderAt12dB, render(param, false, 0.f, 0.25f)) < 1e-5);
+            REQUIRE(largestDifference(sliderAt12dB, render(param, true, 0.f, 0.125f)) < 1e-5);
         }
     }
 }
