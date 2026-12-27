@@ -41,11 +41,12 @@ bool Surge::LuaSupport::parseStringDefiningFunction(lua_State *L, const std::str
 
 int Surge::LuaSupport::parseStringDefiningMultipleFunctions(
     lua_State *L, const std::string &definition, const std::vector<std::string> &functions,
-    std::string &errorMessage)
+    std::string &errorMessage, uint64_t features)
 {
 #if HAS_LUA
     const char *lua_script = definition.c_str();
-    auto lerr = luaL_loadbuffer(L, lua_script, strlen(lua_script), "lua-script");
+    // text only, lua does not verify bytecode
+    auto lerr = luaL_loadbufferx(L, lua_script, strlen(lua_script), "lua-script", "t");
     if (lerr != LUA_OK)
     {
         std::ostringstream oss;
@@ -71,6 +72,16 @@ int Surge::LuaSupport::parseStringDefiningMultipleFunctions(
         return 0;
     }
 
+    // the script body runs in the pcall below, so it needs the sandbox too
+    setSurgeFunctionEnvironment(L, features);
+#if LUA_VERSION_NUM >= 502
+    lua_getupvalue(L, -1, 1); // a main chunk's only upvalue is _ENV
+#else
+    lua_getfenv(L, -1);
+#endif
+    lua_insert(L, -2); // stack: env > chunk
+    const int envIndex = lua_gettop(L) - 1;
+
     lerr = lua_pcall(L, 0, 0, 0);
     if (lerr != LUA_OK)
     {
@@ -93,7 +104,7 @@ int Surge::LuaSupport::parseStringDefiningMultipleFunctions(
         }
         oss << lua_tostring(L, -1);
         errorMessage = oss.str();
-        lua_pop(L, 1);
+        lua_pop(L, 2); // error and env
         for (const auto &f : functions)
             lua_pushnil(L);
         return 0;
@@ -104,9 +115,14 @@ int Surge::LuaSupport::parseStringDefiningMultipleFunctions(
     std::vector<std::string> frev(functions.rbegin(), functions.rend());
     for (const auto &functionName : frev)
     {
-        lua_getglobal(L, functionName.c_str());
+        lua_getfield(L, envIndex, functionName.c_str());
         if (lua_isfunction(L, -1))
+        {
+            // callers look the functions up as globals
+            lua_pushvalue(L, -1);
+            lua_setglobal(L, functionName.c_str());
             res++;
+        }
         else if (!lua_isnil(L, -1))
         {
             // Replace whatever is there with a nil
@@ -115,6 +131,7 @@ int Surge::LuaSupport::parseStringDefiningMultipleFunctions(
         }
     }
 
+    lua_remove(L, envIndex);
     return res;
 #else
     return 0;
@@ -351,7 +368,8 @@ bool Surge::LuaSupport::setSurgeFunctionEnvironment(lua_State *L, uint64_t featu
         "pairs",    "ipairs",       "unpack",
         "next",     "type",         "tostring",
         "tonumber", "setmetatable", "pcall",
-        "xpcall",   "error"};
+        "xpcall",   "error",        "select",
+        "assert"};
     // clang-format on
 
     for (const auto &f : sandboxWhitelist)

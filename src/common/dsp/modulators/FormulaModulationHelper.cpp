@@ -178,7 +178,7 @@ end
     {
         std::string emsg;
         int res = Surge::LuaSupport::parseStringDefiningMultipleFunctions(
-            s.L, fs->formulaString, {"process", "init"}, emsg);
+            s.L, fs->formulaString, {"process", "init"}, emsg, formulaFeatures);
 
         if (res >= 1)
         {
