@@ -127,19 +127,22 @@ void PhaserEffect::handleStreamingMismatches(int streamingRevision,
         // sst-effects reordered the Phaser LFO waveforms and added a Saw (its own
         // streaming version 1 -> 2), decoupled from the Surge stream. Surge
         // revisions before 30 stored the old ordering, so remap the values.
-        remapLegacyWaveform(fxdata);
+        remapFromStreamingVersion(fxdata, 1);
+    }
+    else if (streamingRevision < 32)
+    {
+        // XT 1.4.0 and 1.4.1 had half the stereo spread, sst-effects streaming version 2
+        remapFromStreamingVersion(fxdata, 2);
     }
 }
 
-void PhaserEffect::remapLegacyWaveform(FxStorage *fxdata)
+void PhaserEffect::remapFromStreamingVersion(FxStorage *fxdata, int16_t streamedFrom)
 {
-    // Bridge Surge's FxStorage to the sst-effects streaming-version-1 -> 2 remapper,
-    // which reorders the LFO waveforms and forces Stereo on for the wrapped shapes.
     float p[n_fx_params];
     for (int i = 0; i < n_fx_params; ++i)
         p[i] = (fxdata->p[i].valtype == vt_int) ? (float)fxdata->p[i].val.i : fxdata->p[i].val.f;
 
-    remapParametersForStreamingVersion(1, p);
+    remapParametersForStreamingVersion(streamedFrom, p);
 
     for (int i = 0; i < n_fx_params; ++i)
     {

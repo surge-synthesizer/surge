@@ -577,7 +577,7 @@ juce::AudioProcessorEditor *SurgefxAudioProcessor::createEditor()
 void SurgefxAudioProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
     std::unique_ptr<juce::XmlElement> xml(new juce::XmlElement("surgefx"));
-    xml->setAttribute("streamingVersion", (int)3);
+    xml->setAttribute("streamingVersion", (int)4);
 
     for (int i = 0; i < n_fx_params; ++i)
     {
@@ -640,7 +640,7 @@ void SurgefxAudioProcessor::setStateInformation(const void *data, int sizeInByte
         if (xmlState->hasTagName("surgefx"))
         {
             auto streamingVersion = xmlState->getIntAttribute("streamingVersion", (int)2);
-            if (streamingVersion > 3 || streamingVersion < 0)
+            if (streamingVersion > 4 || streamingVersion < 0)
                 streamingVersion = 1; // assume some corrupted ancient session
 
             // a session carries any value a patch can, so it gets the same check
@@ -711,10 +711,11 @@ void SurgefxAudioProcessor::setStateInformation(const void *data, int sizeInByte
 
             // sst-effects reordered the Phaser LFO waveforms and added a Saw shape,
             // decoupled from this plugin's stream. Sessions before v3 stored the old
-            // ordering, so remap them with the shared sst-effects remapper.
-            if (streamingVersion < 3 && effectNum == fxt_phaser)
+            // ordering, and v3 had half the stereo spread, so remap them with the shared
+            // sst-effects remapper.
+            if (streamingVersion < 4 && effectNum == fxt_phaser)
             {
-                PhaserEffect::remapLegacyWaveform(fxstorage);
+                PhaserEffect::remapFromStreamingVersion(fxstorage, streamingVersion < 3 ? 1 : 2);
             }
 
             if (streamingVersion < 3 && effectNum == fxt_neuron)

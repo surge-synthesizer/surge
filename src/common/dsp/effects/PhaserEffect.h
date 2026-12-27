@@ -45,9 +45,9 @@ class PhaserEffect
     virtual const char *group_label(int id) override;
     virtual int group_label_ypos(int id) override;
 
-    // Apply the sst-effects LFO waveform reorder (streaming version 1 -> 2) to a
+    // Apply the sst-effects remapping from an older Phaser streaming version to a
     // Surge FxStorage. Shared by the synth patch stream and the surge-fx plugin.
-    static void remapLegacyWaveform(FxStorage *fxdata);
+    static void remapFromStreamingVersion(FxStorage *fxdata, int16_t streamedFrom);
 };
 
 #endif // SURGE_SRC_COMMON_DSP_EFFECTS_PHASEREFFECT_H

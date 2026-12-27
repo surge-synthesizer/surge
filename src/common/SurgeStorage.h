@@ -152,6 +152,7 @@ const int FIRoffsetI16 = FIRipolI16_N >> 1;
 //                               Modern oscillator can now disable waveforms 2 and 3 to save CPU
 // 30 -> 31 (XT 1.4.* nightlies) Unison Voices parameter gains a deform reading it as Loop Count for Wavetable oscillator (old patches migrated, incl. wtf_loop_sample)
 // 31 -> 32 (XT 1.4.2 nightlies) Neuron LFO waveforms use the same order as Phaser, including the added Saw shape
+//                               Phaser Stereo spreads twice as wide, as it did before XT 1.4
 // clang-format on
 
 const int ff_revision = 32;
