@@ -214,6 +214,12 @@ int main() {}" IS_X86)
       -Wno-error=restrict # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=105651
       -Wno-date-time
     )
+
+    if(IS_X86 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+      # gcc can use mm0 as scratch without emms, leaving x87 broken for the next plugin
+      message(STATUS "Disabling MMX on x86-64 GCC")
+      add_compile_options(-mno-mmx)
+    endif()
   endif()
 endif()
 
