@@ -1710,6 +1710,43 @@ TEST_CASE("Stopping Sound Clears Poisoned FX State", "[fx]") // See issue 8240
     }
 }
 
+TEST_CASE("Combulator And Resonator Are Silent After A Reset", "[fx]")
+{
+    auto type = GENERATE(fxt_combulator, fxt_resonator);
+    INFO("FX " << fx_type_names[type]);
+
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    Surge::Test::setFX(surge, 0, type);
+
+    float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+    float peak = 0.f;
+
+    for (int b = 0; b < 500; ++b)
+    {
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            L[s] = R[s] = 0.5f * std::sin(0.01f * (b * BLOCK_SIZE + s));
+        surge->fx[0]->process(L, R);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+    }
+    REQUIRE(peak > 0.01f);
+
+    surge->fx[0]->suspend();
+
+    peak = 0.f;
+    for (int b = 0; b < 100; ++b)
+    {
+        std::fill(L, L + BLOCK_SIZE, 0.f);
+        std::fill(R, R + BLOCK_SIZE, 0.f);
+        surge->fx[0]->process(L, R);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+    }
+    INFO("Peak after the reset " << peak);
+    REQUIRE(peak < 1e-6f);
+}
+
 namespace
 {
 struct DelayLineModeProbe

@@ -51,6 +51,8 @@ void ResonatorEffect::init()
     sampleRateReset();
     setvars(true);
     bi = 0;
+
+    memset(Reg, 0, sizeof(Reg));
 }
 
 void ResonatorEffect::setvars(bool init)
