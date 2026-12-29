@@ -36,6 +36,7 @@
 
 #include "UnitTestUtilities.h"
 #include "AudioInputEffect.h"
+#include "BBDEnsembleEffect.h"
 #include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
@@ -1745,6 +1746,53 @@ TEST_CASE("Combulator And Resonator Are Silent After A Reset", "[fx]")
     }
     INFO("Peak after the reset " << peak);
     REQUIRE(peak < 1e-6f);
+}
+
+TEST_CASE("Ensemble Survives A Sample Rate Reset", "[fx]") // See issue 8211
+{
+    auto stages = GENERATE(BBDEnsembleEffect::ens_sinc, BBDEnsembleEffect::ens_128,
+                           BBDEnsembleEffect::ens_256, BBDEnsembleEffect::ens_512,
+                           BBDEnsembleEffect::ens_1024, BBDEnsembleEffect::ens_2048,
+                           BBDEnsembleEffect::ens_4096);
+    auto sampleRate = GENERATE(44100, 48000, 96000);
+    INFO("Delay type " << stages << " at " << sampleRate);
+
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    Surge::Test::setFX(surge, 0, fxt_ensemble);
+    surge->storage.getPatch().fx[0].p[BBDEnsembleEffect::ens_delay_type].val.i = stages;
+    surge->process();
+
+    bool finite = true;
+    auto peakOver = [&](int blocks) {
+        float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+        float peak = 0.f;
+
+        for (int b = 0; b < blocks; ++b)
+        {
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+                L[s] = R[s] = 0.5f * std::sin(0.05f * (b * BLOCK_SIZE + s));
+            surge->fx[0]->process(L, R);
+
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+            {
+                finite = finite && std::isfinite(L[s]) && std::isfinite(R[s]);
+                peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+            }
+        }
+        return peak;
+    };
+
+    auto before = peakOver(1000);
+    REQUIRE(before > 0.01f);
+
+    surge->setSamplerate(sampleRate);
+
+    auto after = peakOver(1000);
+    INFO("Peak before the reset " << before << ", after " << after);
+    REQUIRE(finite);
+    REQUIRE(after > 0.01f);
+    REQUIRE(after < 1.5f * before);
 }
 
 namespace
