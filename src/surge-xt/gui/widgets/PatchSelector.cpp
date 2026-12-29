@@ -750,7 +750,7 @@ void PatchSelector::showClassicMenu(bool single_category, bool userOnly)
                     psd->setIsRename(true);
                     psd->setEnclosingParentTitle("Rename Patch");
                     const auto priorPath = storage->patch_list[current_patch].path;
-                    psd->onOK = [this, priorPath]() {
+                    psd->onOK = [this, priorPath](const fs::path &savedPath) {
                         /*
                          * The save above has already queued the new path for indexing, so
                          * queueing the removal of the old one behind it is correctly ordered
@@ -760,6 +760,12 @@ void PatchSelector::showClassicMenu(bool single_category, bool userOnly)
                          */
                         try
                         {
+                            // saved over itself, for example to change only the comment
+                            if (fs::exists(priorPath) && fs::equivalent(priorPath, savedPath))
+                            {
+                                return;
+                            }
+
                             fs::remove(priorPath);
                         }
                         catch (const fs::filesystem_error &e)

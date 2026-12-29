@@ -104,7 +104,7 @@ struct PatchStoreDialog : public OverlayComponent,
 
     bool isRename{false};
     void setIsRename(bool b);
-    std::function<void()> onOK = []() {};
+    std::function<void(const fs::path &)> onOK = [](const fs::path &) {};
 
     std::unique_ptr<PatchStoreDialogCategoryProvider> categoryProvider;
 

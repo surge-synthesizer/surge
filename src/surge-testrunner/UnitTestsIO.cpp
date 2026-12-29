@@ -2665,6 +2665,90 @@ TEST_CASE("Declining To Overwrite A Patch Keeps It Unsaved", "[io]")
     fs::remove_all(patchesPath);
 }
 
+TEST_CASE("Save Patch As Only Writes When Overwriting Is Accepted", "[io]")
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+
+    auto patchesPath = fs::temp_directory_path() / "surge_test_save_patch_as";
+    fs::remove_all(patchesPath);
+    fs::create_directories(patchesPath / "Leads");
+
+    auto existing = patchesPath / "Leads" / "Plus Minus.fxp";
+    {
+        std::ofstream o(existing, std::ios::binary);
+    }
+
+    surge->storage.userPatchesPath = patchesPath;
+    surge->storage.getPatch().name = "Original";
+    surge->storage.getPatch().category = "Basses";
+
+    auto answer = SurgeStorage::CANCEL;
+    std::string question;
+    surge->storage.okCancelProvider = [&](const std::string &message, const std::string &,
+                                          SurgeStorage::OkCancel,
+                                          std::function<void(SurgeStorage::OkCancel)> callback) {
+        question = message;
+        callback(answer);
+    };
+
+    fs::path written;
+    auto writePatch = [&written](const fs::path &path) { written = path; };
+
+    surge->savePatchAs("Plus Minus", "Leads", false, false, writePatch);
+
+    REQUIRE(question.find("'Plus Minus' already exists in 'Leads'") != std::string::npos);
+    REQUIRE(written.empty());
+
+    answer = SurgeStorage::OK;
+    surge->savePatchAs("Plus Minus", "Leads", false, false, writePatch);
+
+    REQUIRE(written == existing);
+
+    question.clear();
+    surge->savePatchAs("Brand New", "Leads", false, false, writePatch);
+
+    REQUIRE(question.empty());
+    REQUIRE(written == patchesPath / "Leads" / "Brand New.fxp");
+
+    // only writePatch may change the loaded patch
+    REQUIRE(surge->storage.getPatch().name == "Original");
+    REQUIRE(surge->storage.getPatch().category == "Basses");
+
+    fs::remove_all(patchesPath);
+}
+
+#if LINUX
+TEST_CASE("A Failed Patch Write Is Reported And Keeps The Patch Unsaved", "[io]")
+{
+    auto surge = Surge::Headless::createSurge(44100);
+    REQUIRE(surge);
+
+    struct ErrorCatcher : SurgeStorage::ErrorListener
+    {
+        std::vector<std::string> titles;
+        void onSurgeError(const std::string &, const std::string &title,
+                          const SurgeStorage::ErrorType &) override
+        {
+            titles.push_back(title);
+        }
+    } errors;
+    surge->storage.addErrorListener(&errors);
+
+    surge->storage.getPatch().isDirty = true;
+
+    // opens like a normal file, but every write fails because the disk is full
+    bool saved = surge->savePatchToPath("/dev/full");
+    bool isDirty = surge->storage.getPatch().isDirty;
+
+    surge->storage.removeErrorListener(&errors);
+
+    REQUIRE_FALSE(saved);
+    REQUIRE(isDirty);
+    REQUIRE(errors.titles == std::vector<std::string>{"Patch Write Error"});
+}
+#endif
+
 TEST_CASE("The Sample Play Count Deform Round Trips", "[io]")
 {
     auto surge = Surge::Headless::createSurge(44100);

@@ -514,8 +514,11 @@ class alignas(16) SurgeSynthesizer
 
     void swapMetaControllers(int ct1, int ct2);
 
-    void savePatchToPath(fs::path p, bool refreshPatchList = true);
+    bool savePatchToPath(fs::path p, bool refreshPatchList = true);
     void savePatch(bool factoryInPlace = false, bool skipOverwrite = false);
+    // calls writePatch with the path to save to, but not if the user declines to overwrite a patch
+    void savePatchAs(const std::string &name, const std::string &category, bool factoryInPlace,
+                     bool skipOverwrite, std::function<void(const fs::path &)> writePatch);
     void updateUsedState();
     void prepareModsourceDoProcess(int scenemask);
     unsigned int saveRaw(void **data);
