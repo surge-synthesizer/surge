@@ -25,14 +25,13 @@
 namespace chowdsp
 {
 
-ChewProcessor::ChewProcessor()
+ChewProcessor::ChewProcessor(uint32_t powerSeed, uint32_t timingSeed)
 {
-    std::random_device rd;
-    auto gen02 = std::minstd_rand(rd());
+    auto gen02 = std::minstd_rand(powerSeed);
     std::uniform_real_distribution<float> distro02(0.0f, 2.0f);
     urng02 = std::bind(distro02, gen02);
 
-    auto gen01 = std::minstd_rand(rd());
+    auto gen01 = std::minstd_rand(timingSeed);
     std::uniform_real_distribution<float> distro01(0.0f, 1.0f);
     urng01 = std::bind(distro01, gen01);
 }

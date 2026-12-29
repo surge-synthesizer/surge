@@ -2173,6 +2173,17 @@ class alignas(16) SurgeStorage
     } rngGen;
 
     sst::basic_blocks::dsp::RNG noiseRng;
+    // constructing an effect must not advance the voice or modulation streams
+    sst::basic_blocks::dsp::RNG effectSeedRng;
+
+    // call before constructing effects for a repeatable offline render
+    void reseed(uint32_t seed)
+    {
+        effectSeedRng.reseed(seed);
+        rngGen.g.seed(effectSeedRng.unifU32());
+        // reset the cached normal variate as well as the engine
+        noiseRng = sst::basic_blocks::dsp::RNG(effectSeedRng.unifU32());
+    }
 
 #define DEBUG_RNG_THREADING 0
 #if DEBUG_RNG_THREADING
@@ -2213,7 +2224,6 @@ class alignas(16) SurgeStorage
         runningOnAudioThread();
         return rngGen.z1(rngGen.g);
     }
-// void seed_rand(int s) { rngGen.g.seed(s); }
 #else
     inline int rand() { return std::rand(); }
     inline uint32_t rand_u32() { return (uint32_t)(rand_01() * (float)(0xFFFFFFFF)); }

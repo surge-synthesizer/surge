@@ -34,10 +34,9 @@ constexpr float largeShakeSeconds = 0.001f;
 
 namespace chowdsp
 {
-SpringReverbProc::SpringReverbProc()
+SpringReverbProc::SpringReverbProc(uint32_t seed)
 {
-    std::random_device rd;
-    auto gen01 = std::minstd_rand(rd());
+    auto gen01 = std::minstd_rand(seed);
     std::uniform_real_distribution<float> distro01(0.0f, 1.0f);
     urng01 = std::bind(distro01, gen01);
 }

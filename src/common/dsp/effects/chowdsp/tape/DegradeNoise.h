@@ -22,6 +22,7 @@
 #ifndef SURGE_SRC_COMMON_DSP_EFFECTS_CHOWDSP_TAPE_DEGRADENOISE_H
 #define SURGE_SRC_COMMON_DSP_EFFECTS_CHOWDSP_TAPE_DEGRADENOISE_H
 
+#include <cstdint>
 #include <random>
 #include <functional>
 
@@ -32,10 +33,9 @@ namespace chowdsp
 class DegradeNoise
 {
   public:
-    DegradeNoise()
+    explicit DegradeNoise(uint32_t seed)
     {
-        std::random_device rd;
-        auto gen = std::minstd_rand(rd());
+        auto gen = std::minstd_rand(seed);
         std::uniform_real_distribution<float> distro(-0.5f, 0.5f);
         urng = std::bind(distro, gen);
     }
