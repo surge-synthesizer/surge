@@ -155,9 +155,11 @@ class BBDNonlin
 
         auto &P2 = P3->port2;
         P2->port1 = std::make_unique<Capacitor>(1.6e-12f, sampleRate, alpha); // Cgk
+        Cgk = P2->port1.get();
 
         auto &S1 = P2->port2;
         S1->port1 = std::make_unique<Capacitor>(1.7e-12f, sampleRate, alpha); // Cgp
+        Cgp = S1->port1.get();
 
         auto &P1 = S1->port2;
         P1->port1 = std::make_unique<Capacitor>(0.33e-12f, sampleRate, alpha); // Cpk
@@ -178,6 +180,14 @@ class BBDNonlin
 
         Vp = vZero;
         bbdNonlinLUT(0.0);
+    }
+
+    void clearState() noexcept
+    {
+        for (auto *capacitor : {Cgk, Cgp, Cpk})
+            capacitor->clearState();
+
+        Vp = vZero;
     }
 
     inline SIMD_M128 getCurrent(SIMD_M128 _Vg, SIMD_M128 _Vp) const noexcept
@@ -218,6 +228,8 @@ class BBDNonlin
 
     chowdsp::WDF_SSE::ResistiveVoltageSource *Vin;
     chowdsp::WDF_SSE::ResistiveCurrentSource *Is;
+    chowdsp::WDF_SSE::Capacitor *Cgk;
+    chowdsp::WDF_SSE::Capacitor *Cgp;
     chowdsp::WDF_SSE::Capacitor *Cpk;
 
     chowdsp::WDF_SSE::WDFSeriesT<
