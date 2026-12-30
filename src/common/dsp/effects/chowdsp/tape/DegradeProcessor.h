@@ -32,7 +32,7 @@ namespace chowdsp
 class DegradeProcessor
 {
   public:
-    DegradeProcessor();
+    DegradeProcessor(uint32_t variationSeed, uint32_t leftSeed, uint32_t rightSeed);
 
     void set_params(float depthParam, float amtParam, float varParam);
     void prepareToPlay(double sampleRate, int samplesPerBlock);

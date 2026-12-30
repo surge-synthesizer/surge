@@ -129,6 +129,9 @@ class alignas(16) Effect
     friend struct surge::sstfx::SurgeFXConfig;
 
   protected:
+    // temporary effects used for parameter metadata have no audio data
+    uint32_t nextEffectSeed() { return (storage && pd) ? storage->effectSeedRng.unifU32() : 0; }
+
     SurgeStorage *storage;
     FxStorage *fxdata;
     pdata *pd;

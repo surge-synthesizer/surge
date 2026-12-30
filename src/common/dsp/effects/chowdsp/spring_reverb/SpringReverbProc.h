@@ -23,6 +23,7 @@
 #ifndef SURGE_SRC_COMMON_DSP_EFFECTS_CHOWDSP_SPRING_REVERB_SPRINGREVERBPROC_H
 #define SURGE_SRC_COMMON_DSP_EFFECTS_CHOWDSP_SPRING_REVERB_SPRINGREVERBPROC_H
 
+#include <cstdint>
 #include <functional>
 
 #include "../shared/SmoothedValue.h"
@@ -39,7 +40,7 @@ namespace chowdsp
 class SpringReverbProc
 {
   public:
-    SpringReverbProc();
+    explicit SpringReverbProc(uint32_t seed);
 
     struct Params
     {

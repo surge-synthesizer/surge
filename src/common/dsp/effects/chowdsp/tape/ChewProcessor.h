@@ -24,6 +24,7 @@
 
 #include "ChewDropout.h"
 #include "DegradeFilter.h"
+#include <cstdint>
 #include <functional>
 
 namespace chowdsp
@@ -32,7 +33,7 @@ namespace chowdsp
 class ChewProcessor
 {
   public:
-    ChewProcessor();
+    ChewProcessor(uint32_t powerSeed, uint32_t timingSeed);
 
     void set_params(float freq, float depth, float var);
     void prepare(double sr, int samplesPerBlock);

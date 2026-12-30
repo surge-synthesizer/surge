@@ -41,6 +41,8 @@
 #include "DistortionEffect.h"
 #include "WaveShaperEffect.h"
 #include "chowdsp/NeuronEffect.h"
+#include "chowdsp/SpringReverbEffect.h"
+#include "chowdsp/TapeEffect.h"
 
 using namespace Surge::Test;
 
@@ -74,6 +76,70 @@ TEST_CASE("Every FX Is Created And Processes", "[fx]")
             }
         }
     }
+}
+
+TEST_CASE("Reseeding restores independent modulation and noise streams", "[fx][reseed]")
+{
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    auto &storage = surge->storage;
+    storage.reseed(1234);
+    const auto modulation = storage.rand_u32();
+    const auto noise = storage.noiseRng.normPM1();
+
+    storage.reseed(1234);
+    REQUIRE(storage.noiseRng.normPM1() == noise);
+    REQUIRE(storage.rand_u32() == modulation);
+}
+
+TEST_CASE("Seeded Tape and Spring Reverb renders repeat", "[fx][reseed]")
+{
+    const auto type = GENERATE(fxt_tape, fxt_spring_reverb);
+    INFO("FX " << fx_type_names[type]);
+
+    auto render = [type](uint32_t seed) {
+        auto surge = Surge::Headless::createSurge(48000);
+        REQUIRE(surge);
+        surge->storage.reseed(seed);
+        setFX(surge, 0, type);
+
+        auto &patch = surge->storage.getPatch();
+        auto *p = patch.fx[0].p;
+        if (type == fxt_tape)
+        {
+            using Tape = chowdsp::TapeEffect;
+            p[Tape::tape_drive].deactivated = true;
+            p[Tape::tape_speed].deactivated = true;
+            p[Tape::tape_degrade_depth].val.f = 0.6f;
+            p[Tape::tape_degrade_amount].val.f = 0.5f;
+            p[Tape::tape_degrade_variance].val.f = 0.3f;
+        }
+        else
+        {
+            p[chowdsp::SpringReverbEffect::spring_reverb_chaos].val.f = 0.8f;
+        }
+        patch.copy_globaldata(patch.globaldata);
+
+        std::vector<float> audio;
+        float left alignas(16)[BLOCK_SIZE], right alignas(16)[BLOCK_SIZE];
+        for (int b = 0; b < 3200; ++b)
+        {
+            for (int i = 0; i < BLOCK_SIZE; ++i)
+                left[i] = right[i] = 0.25f * std::sin(0.05f * (b * BLOCK_SIZE + i));
+            surge->fx[0]->process(left, right);
+            audio.insert(audio.end(), left, left + BLOCK_SIZE);
+            audio.insert(audio.end(), right, right + BLOCK_SIZE);
+        }
+        return audio;
+    };
+
+    const auto first = render(1234);
+    REQUIRE(std::all_of(first.begin(), first.end(), [](float f) { return std::isfinite(f); }));
+    REQUIRE((first == render(1234)));
+    REQUIRE((first != render(5678)));
+    if (type == fxt_tape)
+        REQUIRE_FALSE(
+            std::equal(first.begin(), first.begin() + BLOCK_SIZE, first.begin() + BLOCK_SIZE));
 }
 
 TEST_CASE("Airwindows Loud", "[fx]")
