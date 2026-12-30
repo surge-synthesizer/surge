@@ -228,6 +228,13 @@ class Capacitor : public WDFNode
         return b;
     }
 
+    inline void clearState() noexcept
+    {
+        a = vZero;
+        b = vZero;
+        z = vZero;
+    }
+
   private:
     SIMD_M128 C_value;
     SIMD_M128 z = vZero;
