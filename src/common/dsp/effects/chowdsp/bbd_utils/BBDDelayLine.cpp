@@ -31,6 +31,7 @@ template <size_t STAGES> void BBDDelayLine<STAGES>::prepare(double sampleRate)
     std::fill(buffer.begin(), buffer.end(), 0.0f);
 
     tn = 0.0f;
+    yBBD_old = 0.0f;
     evenOn = true;
 
     inputFilter = std::make_unique<InputFilterBank>(Ts);
