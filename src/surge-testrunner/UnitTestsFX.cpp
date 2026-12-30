@@ -36,11 +36,14 @@
 
 #include "UnitTestUtilities.h"
 #include "AudioInputEffect.h"
+#include "BBDEnsembleEffect.h"
 #include "ConvolutionEffect.h"
 #include "DelayEffect.h"
 #include "DistortionEffect.h"
 #include "WaveShaperEffect.h"
 #include "chowdsp/NeuronEffect.h"
+#include "chowdsp/SpringReverbEffect.h"
+#include "chowdsp/TapeEffect.h"
 
 using namespace Surge::Test;
 
@@ -74,6 +77,70 @@ TEST_CASE("Every FX Is Created And Processes", "[fx]")
             }
         }
     }
+}
+
+TEST_CASE("Reseeding restores independent modulation and noise streams", "[fx][reseed]")
+{
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    auto &storage = surge->storage;
+    storage.reseed(1234);
+    const auto modulation = storage.rand_u32();
+    const auto noise = storage.noiseRng.normPM1();
+
+    storage.reseed(1234);
+    REQUIRE(storage.noiseRng.normPM1() == noise);
+    REQUIRE(storage.rand_u32() == modulation);
+}
+
+TEST_CASE("Seeded Tape and Spring Reverb renders repeat", "[fx][reseed]")
+{
+    const auto type = GENERATE(fxt_tape, fxt_spring_reverb);
+    INFO("FX " << fx_type_names[type]);
+
+    auto render = [type](uint32_t seed) {
+        auto surge = Surge::Headless::createSurge(48000);
+        REQUIRE(surge);
+        surge->storage.reseed(seed);
+        setFX(surge, 0, type);
+
+        auto &patch = surge->storage.getPatch();
+        auto *p = patch.fx[0].p;
+        if (type == fxt_tape)
+        {
+            using Tape = chowdsp::TapeEffect;
+            p[Tape::tape_drive].deactivated = true;
+            p[Tape::tape_speed].deactivated = true;
+            p[Tape::tape_degrade_depth].val.f = 0.6f;
+            p[Tape::tape_degrade_amount].val.f = 0.5f;
+            p[Tape::tape_degrade_variance].val.f = 0.3f;
+        }
+        else
+        {
+            p[chowdsp::SpringReverbEffect::spring_reverb_chaos].val.f = 0.8f;
+        }
+        patch.copy_globaldata(patch.globaldata);
+
+        std::vector<float> audio;
+        float left alignas(16)[BLOCK_SIZE], right alignas(16)[BLOCK_SIZE];
+        for (int b = 0; b < 3200; ++b)
+        {
+            for (int i = 0; i < BLOCK_SIZE; ++i)
+                left[i] = right[i] = 0.25f * std::sin(0.05f * (b * BLOCK_SIZE + i));
+            surge->fx[0]->process(left, right);
+            audio.insert(audio.end(), left, left + BLOCK_SIZE);
+            audio.insert(audio.end(), right, right + BLOCK_SIZE);
+        }
+        return audio;
+    };
+
+    const auto first = render(1234);
+    REQUIRE(std::all_of(first.begin(), first.end(), [](float f) { return std::isfinite(f); }));
+    REQUIRE((first == render(1234)));
+    REQUIRE((first != render(5678)));
+    if (type == fxt_tape)
+        REQUIRE_FALSE(
+            std::equal(first.begin(), first.begin() + BLOCK_SIZE, first.begin() + BLOCK_SIZE));
 }
 
 TEST_CASE("Airwindows Loud", "[fx]")
@@ -1708,6 +1775,133 @@ TEST_CASE("Stopping Sound Clears Poisoned FX State", "[fx]") // See issue 8240
             }
         }
     }
+}
+
+TEST_CASE("Combulator And Resonator Are Silent After A Reset", "[fx]")
+{
+    auto type = GENERATE(fxt_combulator, fxt_resonator);
+    INFO("FX " << fx_type_names[type]);
+
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    Surge::Test::setFX(surge, 0, type);
+
+    float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+    float peak = 0.f;
+
+    for (int b = 0; b < 500; ++b)
+    {
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            L[s] = R[s] = 0.5f * std::sin(0.01f * (b * BLOCK_SIZE + s));
+        surge->fx[0]->process(L, R);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+    }
+    REQUIRE(peak > 0.01f);
+
+    surge->fx[0]->suspend();
+
+    peak = 0.f;
+    for (int b = 0; b < 100; ++b)
+    {
+        std::fill(L, L + BLOCK_SIZE, 0.f);
+        std::fill(R, R + BLOCK_SIZE, 0.f);
+        surge->fx[0]->process(L, R);
+        for (int s = 0; s < BLOCK_SIZE; ++s)
+            peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+    }
+    INFO("Peak after the reset " << peak);
+    REQUIRE(peak < 1e-6f);
+}
+
+TEST_CASE("Ensemble Is Silent After A Reset", "[fx]")
+{
+    auto stages = GENERATE(BBDEnsembleEffect::ens_sinc, BBDEnsembleEffect::ens_128,
+                           BBDEnsembleEffect::ens_256, BBDEnsembleEffect::ens_512,
+                           BBDEnsembleEffect::ens_1024, BBDEnsembleEffect::ens_2048,
+                           BBDEnsembleEffect::ens_4096);
+    auto saturation = GENERATE(0.f, 1.f);
+    INFO("Delay type " << stages << " with saturation " << saturation);
+
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    Surge::Test::setFX(surge, 0, fxt_ensemble);
+    auto &fx = surge->storage.getPatch().fx[0];
+    fx.p[BBDEnsembleEffect::ens_delay_type].val.i = stages;
+    fx.p[BBDEnsembleEffect::ens_delay_sat].val.f = saturation;
+    surge->process();
+
+    auto peakOver = [&](int blocks, float amplitude) {
+        float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+        float peak = 0.f;
+
+        for (int b = 0; b < blocks; ++b)
+        {
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+                L[s] = R[s] = amplitude * std::sin(0.05f * (b * BLOCK_SIZE + s));
+            surge->fx[0]->process(L, R);
+
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+                peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+        }
+        return peak;
+    };
+
+    auto idle = peakOver(1000, 0.f);
+    REQUIRE(peakOver(1000, 0.5f) > 0.01f);
+
+    surge->fx[0]->suspend();
+
+    auto after = peakOver(1000, 0.f);
+    INFO("Peak when idle " << idle << ", after the reset " << after);
+    REQUIRE(after < idle + 1e-6f);
+}
+
+TEST_CASE("Ensemble Survives A Sample Rate Reset", "[fx]") // See issue 8211
+{
+    auto stages = GENERATE(BBDEnsembleEffect::ens_sinc, BBDEnsembleEffect::ens_128,
+                           BBDEnsembleEffect::ens_256, BBDEnsembleEffect::ens_512,
+                           BBDEnsembleEffect::ens_1024, BBDEnsembleEffect::ens_2048,
+                           BBDEnsembleEffect::ens_4096);
+    auto sampleRate = GENERATE(44100, 48000, 96000);
+    INFO("Delay type " << stages << " at " << sampleRate);
+
+    auto surge = Surge::Headless::createSurge(48000);
+    REQUIRE(surge);
+    Surge::Test::setFX(surge, 0, fxt_ensemble);
+    surge->storage.getPatch().fx[0].p[BBDEnsembleEffect::ens_delay_type].val.i = stages;
+    surge->process();
+
+    bool finite = true;
+    auto peakOver = [&](int blocks) {
+        float L alignas(16)[BLOCK_SIZE], R alignas(16)[BLOCK_SIZE];
+        float peak = 0.f;
+
+        for (int b = 0; b < blocks; ++b)
+        {
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+                L[s] = R[s] = 0.5f * std::sin(0.05f * (b * BLOCK_SIZE + s));
+            surge->fx[0]->process(L, R);
+
+            for (int s = 0; s < BLOCK_SIZE; ++s)
+            {
+                finite = finite && std::isfinite(L[s]) && std::isfinite(R[s]);
+                peak = std::max({peak, std::fabs(L[s]), std::fabs(R[s])});
+            }
+        }
+        return peak;
+    };
+
+    auto before = peakOver(1000);
+    REQUIRE(before > 0.01f);
+
+    surge->setSamplerate(sampleRate);
+
+    auto after = peakOver(1000);
+    INFO("Peak before the reset " << before << ", after " << after);
+    REQUIRE(finite);
+    REQUIRE(after > 0.01f);
+    REQUIRE(after < 1.5f * before);
 }
 
 namespace

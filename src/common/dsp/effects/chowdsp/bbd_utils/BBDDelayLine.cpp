@@ -23,19 +23,27 @@
 
 template <size_t STAGES> void BBDDelayLine<STAGES>::prepare(double sampleRate)
 {
-    evenOn = true;
     FS = (float)sampleRate;
     Ts = 1.0f / FS;
-
-    bufferPtr = 0;
-    std::fill(buffer.begin(), buffer.end(), 0.0f);
-
-    tn = 0.0f;
-    evenOn = true;
 
     inputFilter = std::make_unique<InputFilterBank>(Ts);
     outputFilter = std::make_unique<OutputFilterBank>(Ts);
     H0 = outputFilter->calcH0();
+
+    reset();
+}
+
+template <size_t STAGES> void BBDDelayLine<STAGES>::reset()
+{
+    bufferPtr = 0;
+    std::fill(buffer.begin(), buffer.end(), 0.0f);
+
+    tn = 0.0f;
+    yBBD_old = 0.0f;
+    evenOn = true;
+
+    inputFilter->x = SSEComplex();
+    outputFilter->x = SSEComplex();
 }
 
 template <size_t STAGES> void BBDDelayLine<STAGES>::setFilterFreq(float freqHz)

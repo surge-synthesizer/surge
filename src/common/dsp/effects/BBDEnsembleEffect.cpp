@@ -118,6 +118,7 @@ void BBDEnsembleEffect::init()
     auto reset_bbds = [this](auto &delL1, auto &delL2, auto &delR1, auto &delR2) {
         for (auto *del : {&delL1, &delL2, &delR1, &delR2})
         {
+            del->reset();
             del->setFilterFreq(10000.0f);
             del->setDelayTime(0.005f);
         }
@@ -130,6 +131,10 @@ void BBDEnsembleEffect::init()
     reset_bbds(del_2048L1, del_2048L2, del_2048R1, del_2048R2);
     reset_bbds(del_4096L1, del_4096L2, del_4096R1, del_4096R2);
 
+    delL.clear();
+    delR.clear();
+
+    bbd_saturation_sse.clearState();
     bbd_saturation_sse.setDrive(0.5f);
 
     fbStateL = 0.0f;
@@ -198,7 +203,11 @@ void BBDEnsembleEffect::sampleRateReset()
 
     auto init_bbds = [this](auto &delL1, auto &delL2, auto &delR1, auto &delR2) {
         for (auto *del : {&delL1, &delL2, &delR1, &delR2})
+        {
             del->prepare(storage->samplerate);
+            del->setFilterFreq(10000.0f);
+            del->setDelayTime(0.005f);
+        }
     };
 
     init_bbds(del_128L1, del_128L2, del_128R1, del_128R2);

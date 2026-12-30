@@ -81,6 +81,7 @@ void CombulatorEffect::init()
 
     bi = 0;
     lp.suspend();
+    hp.suspend();
 
     memset(filterDelay, 0, 3 * 2 * (MAX_FB_COMB_EXTENDED + FIRipol_N) * sizeof(float));
 

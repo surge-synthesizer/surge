@@ -24,10 +24,10 @@
 namespace chowdsp
 {
 
-DegradeProcessor::DegradeProcessor()
+DegradeProcessor::DegradeProcessor(uint32_t variationSeed, uint32_t leftSeed, uint32_t rightSeed)
+    : noiseProc{DegradeNoise(leftSeed), DegradeNoise(rightSeed)}
 {
-    std::random_device rd;
-    auto gen = std::minstd_rand(rd());
+    auto gen = std::minstd_rand(variationSeed);
     std::uniform_real_distribution<float> distro(-0.5f, 0.5f);
     urng = std::bind(distro, gen);
 

@@ -30,7 +30,9 @@ namespace chowdsp
 {
 
 TapeEffect::TapeEffect(SurgeStorage *storage, FxStorage *fxdata, pdata *pd)
-    : Effect(storage, fxdata, pd), lossFilter(storage, 48)
+    : Effect(storage, fxdata, pd), lossFilter(storage, 48),
+      degrade{nextEffectSeed(), nextEffectSeed(), nextEffectSeed()},
+      chew{nextEffectSeed(), nextEffectSeed()}
 {
     mix.set_blocksize(BLOCK_SIZE);
     makeup.set_blocksize(BLOCK_SIZE);

@@ -28,7 +28,7 @@ namespace mech = sst::basic_blocks::mechanics;
 namespace chowdsp
 {
 SpringReverbEffect::SpringReverbEffect(SurgeStorage *storage, FxStorage *fxdata, pdata *pd)
-    : Effect(storage, fxdata, pd)
+    : Effect(storage, fxdata, pd), proc(nextEffectSeed())
 {
 }
 

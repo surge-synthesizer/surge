@@ -36,6 +36,7 @@ template <size_t STAGES> class BBDDelayLine
     BBDDelayLine() = default;
 
     void prepare(double sampleRate);
+    void reset();
     void setFilterFreq(float freqHz);
 
     inline void setDelayTime(float delaySec) noexcept
