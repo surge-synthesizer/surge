@@ -574,18 +574,26 @@ void SurgeSynthesizer::savePatch(bool factoryInPlace, bool skipOverwrite)
         storage.getPatch().category = "Unsorted";
     }
 
+    savePatchAs(storage.getPatch().name, storage.getPatch().category, factoryInPlace, skipOverwrite,
+                [this](const fs::path &path) { savePatchToPath(path); });
+}
+
+void SurgeSynthesizer::savePatchAs(const std::string &name, const std::string &category,
+                                   bool factoryInPlace, bool skipOverwrite,
+                                   std::function<void(const fs::path &)> writePatch)
+{
     fs::path savepath = storage.userPatchesPath;
 
     if (factoryInPlace && patchid >= 0 && patchid < storage.patch_list.size())
     {
         auto fpath = storage.patch_list[patchid].path;
-        savePatchToPath(fpath);
+        writePatch(fpath);
         return;
     }
 
     try
     {
-        std::string tempCat = storage.getPatch().category;
+        std::string tempCat = category;
 
 #if WINDOWS
         if (tempCat[0] == '\\' || tempCat[0] == '/')
@@ -641,27 +649,26 @@ void SurgeSynthesizer::savePatch(bool factoryInPlace, bool skipOverwrite)
     }
 
     fs::path filename = savepath;
-    filename /= string_to_path(storage.getPatch().name + ".fxp");
+    filename /= string_to_path(name + ".fxp");
 
     try
     {
         if (fs::exists(filename) && !skipOverwrite)
         {
-            storage.okCancelProvider(std::string("The patch '" + storage.getPatch().name +
-                                                 "' already exists in '" +
-                                                 storage.getPatch().category +
+            storage.okCancelProvider(std::string("The patch '" + name + "' already exists in '" +
+                                                 category +
                                                  "'. Are you sure you want to overwrite it?"),
                                      std::string("Overwrite Patch"), SurgeStorage::OK,
-                                     [filename, this](SurgeStorage::OkCancel okc) {
+                                     [filename, writePatch](SurgeStorage::OkCancel okc) {
                                          if (okc == SurgeStorage::OK)
                                          {
-                                             savePatchToPath(filename);
+                                             writePatch(filename);
                                          }
                                      });
         }
         else
         {
-            savePatchToPath(filename);
+            writePatch(filename);
         }
     }
     catch (const fs::filesystem_error &e)
@@ -676,7 +683,7 @@ void SurgeSynthesizer::savePatch(bool factoryInPlace, bool skipOverwrite)
     }
 }
 
-void SurgeSynthesizer::savePatchToPath(fs::path filename, bool refreshPatchList)
+bool SurgeSynthesizer::savePatchToPath(fs::path filename, bool refreshPatchList)
 {
     using namespace sst::io;
 
@@ -689,7 +696,7 @@ void SurgeSynthesizer::savePatchToPath(fs::path filename, bool refreshPatchList)
         storage.reportError("Unable to save the patch to '" + filename.u8string() + "'. \n\n" + msg,
                             "Patch Write Error");
 
-        return;
+        return false;
     }
 
     fxChunkSetCustom fxp;
@@ -710,6 +717,16 @@ void SurgeSynthesizer::savePatchToPath(fs::path filename, bool refreshPatchList)
     f.write((char *)&fxp, sizeof(fxChunkSetCustom));
     f.write((char *)data, datasize);
     f.close();
+
+    if (!f)
+    {
+        auto msg = sst::plugininfra::misc_platform::getLastSystemError();
+
+        storage.reportError("Unable to save the patch to '" + filename.u8string() + "'. \n\n" + msg,
+                            "Patch Write Error");
+
+        return false;
+    }
 
     if (refreshPatchList)
     {
@@ -732,6 +749,8 @@ void SurgeSynthesizer::savePatchToPath(fs::path filename, bool refreshPatchList)
 
         storage.getPatch().isDirty = false;
     }
+
+    return true;
 }
 
 unsigned int SurgeSynthesizer::saveRaw(void **data) { return storage.getPatch().save_patch(data); }

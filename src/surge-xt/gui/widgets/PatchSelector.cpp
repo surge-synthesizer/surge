@@ -742,15 +742,15 @@ void PatchSelector::showClassicMenu(bool single_category, bool userOnly)
         if (isUser)
         {
             contextMenu.addItem(Surge::GUI::toOSCase("Rename Patch..."), [this, sge]() {
-                sge->showOverlay(SurgeGUIEditor::SAVE_PATCH, [this](
-                                                                 Overlays::OverlayComponent *co) {
+                sge->showOverlay(SurgeGUIEditor::SAVE_PATCH, [this,
+                                                              sge](Overlays::OverlayComponent *co) {
                     auto psd = dynamic_cast<Surge::Overlays::PatchStoreDialog *>(co);
                     if (!psd)
                         return;
                     psd->setIsRename(true);
                     psd->setEnclosingParentTitle("Rename Patch");
                     const auto priorPath = storage->patch_list[current_patch].path;
-                    psd->onOK = [this, priorPath]() {
+                    psd->onOK = [this, sge, priorPath](const fs::path &savedPath) {
                         /*
                          * The save above has already queued the new path for indexing, so
                          * queueing the removal of the old one behind it is correctly ordered
@@ -758,9 +758,26 @@ void PatchSelector::showClassicMenu(bool single_category, bool userOnly)
                          * instead of waiting for the indexer to drain first, and we don't
                          * need a full rescan for the database to notice it is gone.
                          */
+                        bool respelled = false;
+
                         try
                         {
-                            fs::remove(priorPath);
+                            if (fs::exists(priorPath) && fs::equivalent(priorPath, savedPath))
+                            {
+                                // saved over itself, for example to change only the comment
+                                if (priorPath.filename() == savedPath.filename())
+                                {
+                                    return;
+                                }
+
+                                // only the letter case is new, so the save kept the old file name
+                                fs::rename(priorPath, savedPath);
+                                respelled = true;
+                            }
+                            else
+                            {
+                                fs::remove(priorPath);
+                            }
                         }
                         catch (const fs::filesystem_error &e)
                         {
@@ -772,6 +789,23 @@ void PatchSelector::showClassicMenu(bool single_category, bool userOnly)
 
                         storage->patchDB->erasePatchByPath(priorPath.u8string());
                         storage->refresh_patchlist();
+
+                        if (respelled)
+                        {
+                            // the save could not queue the new path, as it was not in the list yet
+                            storage->initializePatchDb(true);
+                        }
+
+                        // removing the old file can shift the index the save has just set
+                        for (int i = 0; i < storage->patch_list.size(); ++i)
+                        {
+                            if (storage->patch_list[i].path == savedPath)
+                            {
+                                sge->synth->patchid = i;
+                                sge->synth->current_category_id = storage->patch_list[i].category;
+                                break;
+                            }
+                        }
                     };
                 });
             });

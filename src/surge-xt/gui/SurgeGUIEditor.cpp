@@ -3325,15 +3325,11 @@ void SurgeGUIEditor::savePatchBackup(bool quiet)
 
     // false means don't refresh the patch list: this must not renumber patchid, retarget the
     // current category, or clear isDirty. It just streams the patch out to disk.
-    synth->savePatchToPath(file, false);
+    const auto written = synth->savePatchToPath(file, false);
 
     patch.name = liveName;
 
-    // The error_code overload, which is noexcept - the throwing one would propagate out of a
-    // backup nobody asked for, and "cannot tell" means the same as "not written" to us anyway.
-    std::error_code ec;
-
-    if (!fs::exists(file, ec))
+    if (!written)
     {
         // savePatchToPath has already reported the write failure, so just latch here rather than
         // putting that same dialog in front of the user again on every interval.

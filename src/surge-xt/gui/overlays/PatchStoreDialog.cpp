@@ -488,12 +488,16 @@ void PatchStoreDialog::buttonClicked(juce::Button *button)
     {
         auto synth = editor->synth;
 
-        synth->storage.getPatch().name = nameEd->getText().toStdString();
-        synth->storage.getPatch().author = authorEd->getText().toStdString();
-        synth->storage.getPatch().category = catEd->getText().toStdString();
-        synth->storage.getPatch().license = licenseEd->getText().toStdString();
-        synth->storage.getPatch().comment = commentEd->getText().toStdString();
-        synth->storage.markHostStateChanged();
+        auto name = nameEd->getText().toStdString();
+        auto author = authorEd->getText().toStdString();
+        auto category = catEd->getText().toStdString();
+        auto license = licenseEd->getText().toStdString();
+        auto comment = commentEd->getText().toStdString();
+
+        if (category.empty())
+        {
+            category = "Unsorted";
+        }
 
         auto tagString = tagEd->getText();
         std::vector<SurgePatch::Tag> tags;
@@ -513,44 +517,59 @@ void PatchStoreDialog::buttonClicked(juce::Button *button)
             tags.emplace_back(tagString.toStdString());
         }
 
-        synth->storage.getPatch().tags = tags;
-        synth->storage.getPatch().patchTuning.tuningStoredInPatch =
-            storeTuningButton->isEnabled() && storeTuningButton->getToggleState();
-        synth->storage.getPatch().snapshotsStoredInPatch =
+        auto storeTuning = storeTuningButton->isEnabled() && storeTuningButton->getToggleState();
+        auto storeSnapshots =
             storeSnapshotsButton->isEnabled() && storeSnapshotsButton->getToggleState();
 
-        if (synth->storage.getPatch().patchTuning.tuningStoredInPatch)
-        {
-            if (synth->storage.isStandardScale)
-            {
-                synth->storage.getPatch().patchTuning.scaleContents = "";
-            }
-            else
-            {
-                synth->storage.getPatch().patchTuning.scaleContents =
-                    synth->storage.currentScale.rawText;
-            }
-            if (synth->storage.isStandardMapping)
-            {
-                synth->storage.getPatch().patchTuning.mappingContents = "";
-            }
-            else
-            {
-                synth->storage.getPatch().patchTuning.mappingContents =
-                    synth->storage.currentMapping.rawText;
-                synth->storage.getPatch().patchTuning.mappingName =
-                    synth->storage.currentMapping.name;
-            }
-        }
+        // runs after this dialog has closed if the user is asked about overwriting a patch
+        auto writePatch = [=, onSaved = onOK](const fs::path &path) {
+            auto &patch = synth->storage.getPatch();
 
-        // Ignore whatever comes from the DAW
-        synth->storage.getPatch().dawExtraState.isPopulated = false;
+            patch.name = name;
+            patch.author = author;
+            patch.category = category;
+            patch.license = license;
+            patch.comment = comment;
+            synth->storage.markHostStateChanged();
+
+            patch.tags = tags;
+            patch.patchTuning.tuningStoredInPatch = storeTuning;
+            patch.snapshotsStoredInPatch = storeSnapshots;
+
+            if (patch.patchTuning.tuningStoredInPatch)
+            {
+                if (synth->storage.isStandardScale)
+                {
+                    patch.patchTuning.scaleContents = "";
+                }
+                else
+                {
+                    patch.patchTuning.scaleContents = synth->storage.currentScale.rawText;
+                }
+                if (synth->storage.isStandardMapping)
+                {
+                    patch.patchTuning.mappingContents = "";
+                }
+                else
+                {
+                    patch.patchTuning.mappingContents = synth->storage.currentMapping.rawText;
+                    patch.patchTuning.mappingName = synth->storage.currentMapping.name;
+                }
+            }
+
+            // Ignore whatever comes from the DAW
+            patch.dawExtraState.isPopulated = false;
+
+            if (synth->savePatchToPath(path))
+            {
+                onSaved(path);
+            }
+        };
 
         auto m = juce::ModifierKeys::getCurrentModifiers();
 
-        synth->savePatch(button == okOverButton.get(), m.isShiftDown());
-
-        onOK();
+        synth->savePatchAs(name, category, button == okOverButton.get(), m.isShiftDown(),
+                           writePatch);
 
         // make this last in case it ends up destroying me
         editor->closeOverlay(SurgeGUIEditor::SAVE_PATCH);
