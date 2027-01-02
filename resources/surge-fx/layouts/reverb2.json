@@ -1,0 +1,19 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "section0_0": {"class": "group", "label": "Space", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Room Size", "position": {"x": 24, "y": 28, "w": 48, "h": 48}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Decay", "position": {"x": 88, "y": 28, "w": 48, "h": 48}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Pre-Delay", "position": {"x": 152, "y": 28, "w": 48, "h": 48}},
+    "section1_0": {"class": "group", "label": "Tail Shape", "position": {"x": 4, "y": 106, "w": 216, "h": 18}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Diffusion", "position": {"x": 28, "y": 132, "w": 40, "h": 40}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Buildup", "position": {"x": 92, "y": 132, "w": 40, "h": 40}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "Modulation", "position": {"x": 156, "y": 132, "w": 40, "h": 40}},
+    "section2_0": {"class": "group", "label": "Damping", "position": {"x": 4, "y": 194, "w": 96, "h": 18}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Low", "position": {"x": 8, "y": 220, "w": 36, "h": 36}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "High", "position": {"x": 60, "y": 220, "w": 36, "h": 36}},
+    "section2_1": {"class": "group", "label": "Output", "position": {"x": 124, "y": 194, "w": 96, "h": 18}},
+    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "label": "Width", "position": {"x": 128, "y": 220, "w": 36, "h": 36}},
+    "knob9": {"class": "knob", "binding": {"type": "fx-param", "index": 9}, "label": "Mix", "position": {"x": 180, "y": 220, "w": 36, "h": 36}}
+  }
+}

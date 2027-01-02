@@ -1,0 +1,22 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "section0_0": {"class": "group", "label": "Waveshaper Model", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob2": {"class": "choice", "binding": {"type": "fx-param", "index": 2}, "label": "", "position": {"x": 41, "y": 27, "w": 142, "h": 26}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Drive", "position": {"x": 56, "y": 66, "w": 34, "h": 34}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Bias", "position": {"x": 134, "y": 66, "w": 34, "h": 34}},
+    "section1_0": {"class": "group", "label": "Pre Filter", "position": {"x": 4, "y": 123, "w": 96, "h": 18}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Low Cut", "position": {"x": 8, "y": 149, "w": 36, "h": 36}},
+    "power0": {"class": "light", "binding": {"type": "fx-param", "index": 0}, "position": {"x": 39, "y": 145, "w": 10, "h": 10}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "High Cut", "position": {"x": 60, "y": 149, "w": 36, "h": 36}},
+    "power1": {"class": "light", "binding": {"type": "fx-param", "index": 1}, "position": {"x": 91, "y": 145, "w": 10, "h": 10}},
+    "section1_1": {"class": "group", "label": "Post Filter", "position": {"x": 124, "y": 123, "w": 96, "h": 18}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "Low Cut", "position": {"x": 128, "y": 149, "w": 36, "h": 36}},
+    "power5": {"class": "light", "binding": {"type": "fx-param", "index": 5}, "position": {"x": 159, "y": 145, "w": 10, "h": 10}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "High Cut", "position": {"x": 180, "y": 149, "w": 36, "h": 36}},
+    "power6": {"class": "light", "binding": {"type": "fx-param", "index": 6}, "position": {"x": 211, "y": 145, "w": 10, "h": 10}},
+    "section2_0": {"class": "group", "label": "Output", "position": {"x": 4, "y": 209, "w": 216, "h": 18}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Boost", "position": {"x": 57, "y": 236, "w": 32, "h": 32}},
+    "knob8": {"class": "knob", "binding": {"type": "fx-param", "index": 8}, "label": "Mix", "position": {"x": 135, "y": 236, "w": 32, "h": 32}}
+  }
+}

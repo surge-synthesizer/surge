@@ -1,0 +1,17 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "section0_0": {"class": "group", "label": "Spring", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Size", "position": {"x": 24, "y": 28, "w": 48, "h": 48}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Decay", "position": {"x": 88, "y": 28, "w": 48, "h": 48}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Reflection", "position": {"x": 152, "y": 28, "w": 48, "h": 48}},
+    "excitation": {"class": "group", "label": "Excite", "position": {"x": 4, "y": 108, "w": 72, "h": 18}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Knock", "position": {"x": 20, "y": 134, "w": 40, "h": 40}},
+    "section1_1": {"class": "group", "label": "Modulation", "position": {"x": 92, "y": 108, "w": 128, "h": 18}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Spin", "position": {"x": 104, "y": 134, "w": 40, "h": 40}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "Chaos", "position": {"x": 168, "y": 134, "w": 40, "h": 40}},
+    "output": {"class": "group", "label": "Damping & Output", "position": {"x": 4, "y": 195, "w": 216, "h": 18}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Damping", "position": {"x": 53, "y": 221, "w": 38, "h": 38}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Mix", "position": {"x": 133, "y": 221, "w": 38, "h": 38}}
+  }
+}

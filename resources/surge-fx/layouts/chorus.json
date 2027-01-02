@@ -1,0 +1,19 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "modulation": {"class": "group", "label": "Chorus Modulation", "position": {"x": 4, "y": 2, "w": 216, "h": 18}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Rate", "position": {"x": 39, "y": 32, "w": 54, "h": 54}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Depth", "position": {"x": 131, "y": 32, "w": 54, "h": 54}},
+    "section1_0": {"class": "group", "label": "Delay Line", "position": {"x": 4, "y": 111, "w": 96, "h": 18}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Time", "position": {"x": 8, "y": 137, "w": 36, "h": 36}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Feedback", "position": {"x": 60, "y": 137, "w": 36, "h": 36}},
+    "section1_1": {"class": "group", "label": "Filter", "position": {"x": 124, "y": 111, "w": 96, "h": 18}},
+    "knob4": {"class": "knob", "binding": {"type": "fx-param", "index": 4}, "label": "Low Cut", "position": {"x": 128, "y": 137, "w": 36, "h": 36}},
+    "power4": {"class": "light", "binding": {"type": "fx-param", "index": 4}, "position": {"x": 159, "y": 133, "w": 10, "h": 10}},
+    "knob5": {"class": "knob", "binding": {"type": "fx-param", "index": 5}, "label": "High Cut", "position": {"x": 180, "y": 137, "w": 36, "h": 36}},
+    "power5": {"class": "light", "binding": {"type": "fx-param", "index": 5}, "position": {"x": 211, "y": 133, "w": 10, "h": 10}},
+    "section2_0": {"class": "group", "label": "Output", "position": {"x": 4, "y": 195, "w": 216, "h": 18}},
+    "knob7": {"class": "knob", "binding": {"type": "fx-param", "index": 7}, "label": "Width", "position": {"x": 53, "y": 221, "w": 38, "h": 38}},
+    "knob6": {"class": "knob", "binding": {"type": "fx-param", "index": 6}, "label": "Mix", "position": {"x": 133, "y": 221, "w": 38, "h": 38}}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "include": "classes.json",
+  "controls": {
+    "drive": {"class": "group", "label": "Nonlinear Drive", "position": {"x": 4, "y": 10, "w": 216, "h": 18}},
+    "knob0": {"class": "knob", "binding": {"type": "fx-param", "index": 0}, "label": "Threshold", "position": {"x": 77, "y": 40, "w": 70, "h": 70}},
+    "shape": {"class": "group", "label": "Shape", "position": {"x": 4, "y": 157, "w": 142, "h": 18}},
+    "knob1": {"class": "knob", "binding": {"type": "fx-param", "index": 1}, "label": "Ratio", "position": {"x": 16, "y": 186, "w": 48, "h": 48}},
+    "knob2": {"class": "knob", "binding": {"type": "fx-param", "index": 2}, "label": "Flip", "position": {"x": 82, "y": 186, "w": 48, "h": 48}},
+    "output": {"class": "group", "label": "Output", "position": {"x": 160, "y": 157, "w": 60, "h": 18}},
+    "knob3": {"class": "knob", "binding": {"type": "fx-param", "index": 3}, "label": "Mix", "position": {"x": 166, "y": 186, "w": 48, "h": 48}}
+  }
+}
